@@ -76,6 +76,9 @@ export async function adminUploadFile(file: File, folder = 'general'): Promise<{
     credentials: 'same-origin',
     body: form,
   });
+  if (res.status === 413) {
+    throw new Error('File exceeds the 4.5 MB serverless upload limit. Upload a file under 4.5 MB or paste an external file URL.');
+  }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json?.error || 'Upload failed');
   return json;

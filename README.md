@@ -38,12 +38,20 @@ npm install
 Copy `.env.example` to `.env` (never commit `.env`):
 
 ```env
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE_NAME
+DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DATABASE_NAME?sslmode=require
+DATABASE_URL_UNPOOLED=postgresql://USER:PASSWORD@DIRECT_HOST:5432/DATABASE_NAME?sslmode=require
 DATABASE_SSL=false
 NODE_ENV=development
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 SEED_ADMIN_EMAIL=admin@example.com
 SEED_ADMIN_PASSWORD=CHANGE_ME_STRONG_PASSWORD
+
+# Production object storage (Neon Object Storage S3 credentials; leave unset for local disk fallback)
+AWS_ENDPOINT_URL_S3=https://BRANCH_ID.storage.REGION.aws.neon.tech
+AWS_REGION=ap-southeast-1
+STORAGE_BUCKET=uploads
+AWS_ACCESS_KEY_ID=YOUR_NEON_ACCESS_KEY_ID
+AWS_SECRET_ACCESS_KEY=YOUR_NEON_S3_SECRET_ACCESS_KEY
 ```
 
 ### 3. PostgreSQL 18 database setup & migrations
@@ -65,10 +73,20 @@ Individual database commands available in `package.json`:
 - `npm run db:migrate` — Apply `db/migrate_v2.sql` safely (`IF NOT EXISTS` / `ON CONFLICT DO NOTHING`)
 - `npm run db:setup` — Apply schema + seed together
 
-### 4. Storage directory for uploaded files
+### 4. Storage directory & Neon Object Storage for uploaded files
 
-Admin file uploads (`POST /api/admin-upload`) validate file MIME types and magic-byte signatures (PDF up to 20 MB; PNG, JPEG, WebP up to 5 MB) and write files to `storage/uploads/<folder>/` (automatically created at runtime and served via `/api/uploads/[folder]/[filename]`).
-`/storage/uploads/` is excluded from Git so runtime documents and private media stay on your server storage volume.
+Admin file uploads (`POST /api/admin-upload`) validate file MIME types and magic-byte signatures (PDF up to 20 MB locally / 4.5 MB via Vercel serverless payload; PNG, JPEG, WebP up to 5 MB).
+
+- **Production (Vercel + Neon Object Storage):** Set `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `STORAGE_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`. Uploads persist in Neon's S3-compatible bucket and are served via `/api/uploads/[folder]/[filename]` (streamed directly or redirected via short-lived presigned URLs for larger files).
+- **Local Development:** When S3 environment variables are unset, uploads automatically fall back to `storage/uploads/<folder>/` (ignored by Git).
+
+---
+
+## Safe Production Database Script Order
+
+1. Use `DATABASE_URL` with the Neon `-pooler` hostname for Next.js runtime traffic.
+2. Point `DATABASE_URL_UNPOOLED` to the direct (non-pooler) Neon host for schema/migration scripts (`db/setup.mjs` prefers `DATABASE_URL_UNPOOLED`).
+3. Do **not** run `npm run db:seed` or `npm run db:setup` blindly against an active production database (`db/setup.mjs` skips `db/seed.sql` when `NODE_ENV=production` unless `ALLOW_PRODUCTION_SEED=true`). Use additive migrations (`npm run db:migrate`) only.
 
 ---
 

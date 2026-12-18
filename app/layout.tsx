@@ -2,6 +2,7 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { Plus_Jakarta_Sans } from 'next/font/google';
 import { Toaster } from '@/components/ui/sonner';
+import { getSiteUrl } from '@/lib/site-url';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -10,7 +11,7 @@ const jakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://secondschoolclasses.com'),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: 'Second School Classes — Premium Academic Coaching',
     template: '%s | Second School Classes',

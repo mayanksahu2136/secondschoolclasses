@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       const res = checkOnly
         ? jsonResponse({ authenticated: false, student: null })
         : jsonResponse({ error: 'Session expired' }, 401);
-      clearSessionCookie(res, STUDENT_COOKIE);
+      clearSessionCookie(res, STUDENT_COOKIE, req);
       return res;
     }
 
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
     if (action === 'logout') {
       if (token) await studentLogout(token);
       const res = jsonResponse({ ok: true });
-      clearSessionCookie(res, STUDENT_COOKIE);
+      clearSessionCookie(res, STUDENT_COOKIE, req);
       return res;
     }
 

@@ -24,9 +24,10 @@ export function getPool(): Pool {
     globalForPg.__sscPgPool = new Pool({
       connectionString: databaseUrl,
       ssl: resolveSsl(databaseUrl),
-      max: 20,
+      max: process.env.VERCEL ? 5 : 20,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
+      allowExitOnIdle: Boolean(process.env.VERCEL),
     });
   }
   return globalForPg.__sscPgPool;

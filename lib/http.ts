@@ -37,6 +37,12 @@ export function getStudentTokenFromReq(req: NextRequest, bodyToken?: unknown): s
   return req.cookies.get(STUDENT_COOKIE)?.value || '';
 }
 
+function isHttpsRequest(req?: NextRequest): boolean {
+  if (!req) return process.env.VERCEL === '1';
+  const forwardedProto = req.headers.get('x-forwarded-proto');
+  return forwardedProto === 'https' || req.nextUrl.protocol === 'https:';
+}
+
 export function setSessionCookie(
   res: NextResponse,
   req: NextRequest,
@@ -44,8 +50,6 @@ export function setSessionCookie(
   token: string,
   maxAgeSeconds = 12 * 60 * 60
 ) {
-  const forwardedProto = req.headers.get('x-forwarded-proto');
-  const isHttps = forwardedProto === 'https' || req.nextUrl.protocol === 'https:';
   res.cookies.set({
     name,
     value: token,
@@ -53,11 +57,11 @@ export function setSessionCookie(
     sameSite: 'lax',
     path: '/',
     maxAge: maxAgeSeconds,
-    secure: isHttps,
+    secure: isHttpsRequest(req),
   });
 }
 
-export function clearSessionCookie(res: NextResponse, name: string) {
+export function clearSessionCookie(res: NextResponse, name: string, req?: NextRequest) {
   res.cookies.set({
     name,
     value: '',
@@ -65,6 +69,7 @@ export function clearSessionCookie(res: NextResponse, name: string) {
     sameSite: 'lax',
     path: '/',
     maxAge: 0,
+    secure: isHttpsRequest(req),
   });
 }
 

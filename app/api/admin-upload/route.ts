@@ -1,9 +1,8 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { NextRequest } from 'next/server';
 import { verifyAdminSession, writeAuditLog } from '@/lib/queries';
 import { getAdminTokenFromReq, handleApiError, jsonResponse, optionsResponse } from '@/lib/http';
+import { saveUploadedObject } from '@/lib/storage';
 
 const ALLOWED_FOLDERS = new Set([
   'courses',
@@ -78,9 +77,8 @@ export async function POST(req: NextRequest) {
       .slice(0, 40) || 'upload';
 
     const filename = `${baseName}-${crypto.randomUUID().slice(0, 8)}${spec.ext}`;
-    const uploadDir = path.join(process.cwd(), 'storage', 'uploads', folder);
-    await fs.mkdir(uploadDir, { recursive: true });
-    await fs.writeFile(path.join(uploadDir, filename), buf);
+    const objectKey = `${folder}/${filename}`;
+    const backend = await saveUploadedObject(objectKey, buf, file.type);
 
     const url = `/api/uploads/${folder}/${filename}`;
 
@@ -90,10 +88,10 @@ export async function POST(req: NextRequest) {
       action: 'upload',
       table_name: 'uploads',
       record_id: filename,
-      details: { folder, mime: file.type, size: file.size, url },
+      details: { folder, mime: file.type, size: file.size, url, storage: backend },
     }).catch(() => {});
 
-    return jsonResponse({ url, filename, size: file.size });
+    return jsonResponse({ url, filename, size: file.size, storage: backend });
   } catch (err) {
     return handleApiError('admin-upload', err, 'File upload failed');
   }

@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
         await adminLogout(token);
       }
       const res = jsonResponse({ ok: true });
-      clearSessionCookie(res, ADMIN_COOKIE);
+      clearSessionCookie(res, ADMIN_COOKIE, req);
       return res;
     }
 
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
         const res = silent
           ? jsonResponse({ ok: false, authenticated: false })
           : jsonResponse({ error: 'Session expired' }, 401);
-        clearSessionCookie(res, ADMIN_COOKIE);
+        clearSessionCookie(res, ADMIN_COOKIE, req);
         return res;
       }
       return jsonResponse({ ok: true, authenticated: true, email: session.email });

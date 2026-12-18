@@ -37,9 +37,9 @@ const rootDir = process.cwd();
 loadEnvFile(path.join(rootDir, '.env.local'));
 loadEnvFile(path.join(rootDir, '.env'));
 
-const databaseUrl = process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
 if (!databaseUrl) {
-  console.error('ERROR: DATABASE_URL is not set in .env or .env.local');
+  console.error('ERROR: DATABASE_URL (or DATABASE_URL_UNPOOLED) is not set in .env or .env.local');
   process.exit(1);
 }
 
@@ -83,10 +83,14 @@ async function main() {
     }
 
     if (mode === 'seed' || mode === 'all') {
-      console.log('Applying db/seed.sql...');
-      const seedSql = fs.readFileSync(seedPath, 'utf8');
-      await client.query(seedSql);
-      console.log('Seed data applied successfully.');
+      if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PRODUCTION_SEED !== 'true') {
+        console.log('Skipped db/seed.sql in production (set ALLOW_PRODUCTION_SEED=true to override).');
+      } else {
+        console.log('Applying db/seed.sql...');
+        const seedSql = fs.readFileSync(seedPath, 'utf8');
+        await client.query(seedSql);
+        console.log('Seed data applied successfully.');
+      }
 
       const adminEmail = (process.env.SEED_ADMIN_EMAIL || '').trim().toLowerCase();
       const adminPassword = process.env.SEED_ADMIN_PASSWORD || '';
