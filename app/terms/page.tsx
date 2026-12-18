@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Terms & Conditions',
   description: 'Terms of use for the Second School Classes website and services.',
+  alternates: { canonical: '/terms' },
 };
 
 const DEFAULT_TERMS = `1. Use of the Website
@@ -31,7 +32,7 @@ export default async function TermsPage() {
     <PublicShell initialSettings={settings}>
       <section className="bg-primary py-14">
         <div className="container-wide">
-          <SectionHeading light align="left" eyebrow="Legal" title="Terms & Conditions" />
+          <SectionHeading as="h1" light align="left" eyebrow="Legal" title="Terms & Conditions" />
         </div>
       </section>
       <section className="py-12">

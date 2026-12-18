@@ -32,12 +32,14 @@ export function SectionHeading({
   subtitle,
   align = 'center',
   light = false,
+  as: Heading = 'h2',
 }: {
   eyebrow?: string;
   title: string;
   subtitle?: string;
   align?: 'center' | 'left';
   light?: boolean;
+  as?: 'h1' | 'h2';
 }) {
   return (
     <div className={align === 'center' ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'}>
@@ -46,7 +48,7 @@ export function SectionHeading({
           {eyebrow}
         </p>
       )}
-      <h2
+      <Heading
         className={
           light
             ? 'mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-[2.1rem]'
@@ -54,7 +56,7 @@ export function SectionHeading({
         }
       >
         {title}
-      </h2>
+      </Heading>
       {subtitle && (
         <p className={light ? 'mt-3 text-[15px] leading-relaxed text-white/75' : 'mt-3 text-[15px] leading-relaxed text-muted-foreground'}>
           {subtitle}

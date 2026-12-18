@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   title: 'Test Series',
   description:
     'Online test series for Class 6-12 with timers, instant results and detailed answer analysis. Attempt tests directly in the browser.',
+  alternates: { canonical: '/test-series' },
 };
 
 export default async function TestSeriesPage() {
@@ -24,6 +25,7 @@ export default async function TestSeriesPage() {
       <section className="bg-primary py-14 lg:py-20">
         <div className="container-wide">
           <SectionHeading
+            as="h1"
             light
             align="left"
             eyebrow="Learning Resources"

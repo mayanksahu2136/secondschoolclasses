@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -36,6 +37,10 @@ import {
 import type { Achievement, Announcement, Course, Faq, Faculty, Testimonial } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = {
+  alternates: { canonical: '/' },
+};
 
 const WHY_US = [
   { icon: Users2, title: 'Experienced Teachers', text: 'Qualified educators who explain concepts patiently and thoroughly.' },

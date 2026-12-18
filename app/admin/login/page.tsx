@@ -70,7 +70,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-primary px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-primary px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex justify-center">
           <Logo light />
@@ -129,6 +129,6 @@ export default function AdminLoginPage() {
           </Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }

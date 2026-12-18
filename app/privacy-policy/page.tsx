@@ -8,6 +8,7 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description: 'How Second School Classes collects, uses and protects your information.',
+  alternates: { canonical: '/privacy-policy' },
 };
 
 const DEFAULT_PRIVACY = `1. Information We Collect
@@ -31,7 +32,7 @@ export default async function PrivacyPage() {
     <PublicShell initialSettings={settings}>
       <section className="bg-primary py-14">
         <div className="container-wide">
-          <SectionHeading light align="left" eyebrow="Legal" title="Privacy Policy" />
+          <SectionHeading as="h1" light align="left" eyebrow="Legal" title="Privacy Policy" />
         </div>
       </section>
       <section className="py-12">

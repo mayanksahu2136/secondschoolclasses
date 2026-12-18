@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: 'Previous Year Question Papers',
   description:
     'Browse and download previous year question papers by class, subject, board and year. PDF previews and downloads available.',
+  alternates: { canonical: '/previous-year-papers' },
 };
 
 export default async function PapersPage() {
@@ -20,6 +21,7 @@ export default async function PapersPage() {
       <section className="bg-primary py-14 lg:py-20">
         <div className="container-wide">
           <SectionHeading
+            as="h1"
             light
             align="left"
             eyebrow="Learning Resources"

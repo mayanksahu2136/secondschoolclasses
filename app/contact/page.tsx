@@ -12,6 +12,7 @@ export const metadata: Metadata = {
   title: 'Contact Us',
   description:
     'Contact Second School Classes for admissions and counselling. Call, email or submit an enquiry - our team responds within one working day.',
+  alternates: { canonical: '/contact' },
 };
 
 export default async function ContactPage({
@@ -36,6 +37,7 @@ export default async function ContactPage({
       <section className="bg-primary py-14 lg:py-20">
         <div className="container-wide">
           <SectionHeading
+            as="h1"
             light
             align="left"
             eyebrow="Contact Us"

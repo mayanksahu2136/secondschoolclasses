@@ -15,6 +15,7 @@ export const metadata: Metadata = {
   title: 'About Us',
   description:
     'Learn about Second School Classes - our teaching philosophy, mission, vision and why students choose us for structured academic coaching.',
+  alternates: { canonical: '/about' },
 };
 
 const VALUES = [
@@ -51,6 +52,7 @@ export default async function AboutPage() {
       <section className="bg-primary py-14 lg:py-20">
         <div className="container-wide">
           <SectionHeading
+            as="h1"
             light
             align="left"
             eyebrow="About Us"

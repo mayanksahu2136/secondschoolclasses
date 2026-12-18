@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: 'Ebooks',
   description:
     'Digital ebooks and handbooks curated by Second School Classes faculty. Preview and download PDF-based study guides.',
+  alternates: { canonical: '/ebooks' },
 };
 
 export default async function EbooksPage() {
@@ -20,6 +21,7 @@ export default async function EbooksPage() {
       <section className="bg-primary py-14 lg:py-20">
         <div className="container-wide">
           <SectionHeading
+            as="h1"
             light
             align="left"
             eyebrow="Learning Resources"

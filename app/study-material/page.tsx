@@ -10,6 +10,7 @@ export const metadata: Metadata = {
   title: 'Study Material',
   description:
     'Chapter-wise study material for Class 6-12: notes, worksheets and practice sets. Search, preview and download PDFs.',
+  alternates: { canonical: '/study-material' },
 };
 
 export default async function StudyMaterialPage() {
@@ -20,6 +21,7 @@ export default async function StudyMaterialPage() {
       <section className="bg-primary py-14 lg:py-20">
         <div className="container-wide">
           <SectionHeading
+            as="h1"
             light
             align="left"
             eyebrow="Learning Resources"

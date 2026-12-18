@@ -36,6 +36,7 @@ export async function generateMetadata({
   return {
     title: course.title,
     description: course.description,
+    alternates: { canonical: `/classes/${params.slug}` },
   };
 }
 

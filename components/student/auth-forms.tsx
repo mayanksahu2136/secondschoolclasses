@@ -85,7 +85,7 @@ type ForgotValues = z.infer<typeof forgotSchema>;
 
 function AuthCard({ children, title, subtitle }: { children: React.ReactNode; title: string; subtitle: string }) {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/50 px-4 py-10">
+    <main className="flex min-h-screen items-center justify-center bg-muted/50 px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 flex justify-center">
           <Link href="/">
@@ -105,7 +105,7 @@ function AuthCard({ children, title, subtitle }: { children: React.ReactNode; ti
           </Link>
         </p>
       </div>
-    </div>
+    </main>
   );
 }
 
