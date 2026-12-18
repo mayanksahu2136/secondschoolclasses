@@ -5,9 +5,8 @@ export const ADMIN_COOKIE = 'ssc_admin_session';
 export const STUDENT_COOKIE = 'ssc_student_session';
 
 export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'X-Content-Type-Options': 'nosniff',
+  'Cache-Control': 'no-store, max-age=0',
 };
 
 export function jsonResponse(body: unknown, status = 200) {
