@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { OtpLoginForm } from '@/components/site/otp-login-form';
+import LoginContent from './login-content';
 
 export const metadata: Metadata = {
   title: 'Student Login — Second School Classes',
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function StudentLoginPage() {
-  return <OtpLoginForm portal="student" />;
+  return <LoginContent />;
 }

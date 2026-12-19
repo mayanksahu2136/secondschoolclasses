@@ -82,6 +82,8 @@ export interface Testimonial {
   class_label: string;
   quote: string;
   photo_url: string | null;
+  role?: 'student' | 'parent';
+  rating?: number;
   published: boolean;
   sort_order: number;
 }
@@ -277,6 +279,7 @@ export interface HeroSlide {
   is_active: boolean;
   created_at?: string;
   updated_at?: string;
+  stats?: Array<{ label: string; value: string; icon: React.ReactNode }>;
 }
 
 export interface Batch {

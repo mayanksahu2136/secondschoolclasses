@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
+import { motion } from 'framer-motion';
 import {
   ArrowRight,
   Award,
@@ -11,7 +12,6 @@ import {
   Clock,
   FileText,
   GraduationCap,
-  Laptop,
   LineChart,
   Mail,
   MapPin,
@@ -37,6 +37,11 @@ import { Reveal } from '@/components/site/reveal';
 import { AnimatedCounter } from '@/components/site/animated-counter';
 import { TestimonialCarousel } from '@/components/site/testimonial-carousel';
 import { EnquiryForm } from '@/components/site/enquiry-form';
+import { TrustStats } from '@/components/site/trust-stats';
+import { WhyChooseUs } from '@/components/site/why-choose-us';
+import { LearningProcess } from '@/components/site/learning-process';
+import { FacultyShowcase } from '@/components/site/faculty-showcase';
+import { FinalCta } from '@/components/site/final-cta';
 import {
   getWebsiteSettings,
   getPublishedCourses,
@@ -61,42 +66,38 @@ import type {
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
+  title: {
+    default: 'Second School Classes — Premium Academic Coaching for Class 6–12',
+    template: '%s | Second School Classes',
+  },
+  description:
+    'Structured offline & online coaching for Class 6–12 with expert faculty, weekly mock tests, concept-based learning, and transparent parent progress tracking. Admissions open.',
   alternates: { canonical: '/' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Second School Classes',
+    title: 'Second School Classes — Premium Academic Coaching',
+    description:
+      'Structured classes, expert faculty, test series, previous year papers, study material and ebooks for Class 6-12. Your second school, your first step towards success.',
+    images: [
+      {
+        url: '/og-image.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'Second School Classes - Premium Academic Coaching',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Second School Classes — Premium Academic Coaching',
+    description: 'Structured coaching for Class 6-12 with expert faculty, weekly tests, and parent progress tracking.',
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
-
-const WHY_US = [
-  { icon: Users2, title: 'Experienced Teachers', text: 'Qualified educators who explain every concept patiently and thoroughly.' },
-  { icon: BookOpen, title: 'Concept-Based Learning', text: 'Deep fundamentals before rote memorisation so knowledge sticks for life.' },
-  { icon: ClipboardCheck, title: 'Weekly Mock Tests', text: 'Timed chapter-wise and full-syllabus tests with instant evaluation.' },
-  { icon: Users, title: 'Small Focused Batches', text: 'Personal mentoring so every student gets individual doubt resolution.' },
-  { icon: FileText, title: 'Structured Notes & PYQs', text: 'Chapter notes, worksheets, ebooks, and solved board exam papers.' },
-  { icon: MonitorSmartphone, title: 'Doubt-Solving Desk', text: 'Dedicated teacher interaction online and in-class for every query.' },
-  { icon: LineChart, title: 'Parent Progress Portal', text: 'Real-time attendance, scores, and teacher feedback shared with parents.' },
-  { icon: Laptop, title: 'Flexible Learning Modes', text: 'Offline classroom, live online, and hybrid batches designed around school hours.' },
-];
-
-const METHODOLOGY = [
-  {
-    step: '01',
-    title: 'Concept Building',
-    text: 'Interactive classroom lectures focused on textbook clarity, real-world examples, and exam weightage.',
-  },
-  {
-    step: '02',
-    title: 'Guided Practice',
-    text: 'Daily practice sheets, NCERT & exemplar problem solving, and previous-year board question walkthroughs.',
-  },
-  {
-    step: '03',
-    title: 'Weekly Evaluation',
-    text: 'Server-evaluated online and offline mock tests with negative marking, timing discipline, and rank analytics.',
-  },
-  {
-    step: '04',
-    title: 'Feedback & Mastery',
-    text: 'Targeted doubt clearing, revision sprints, and transparent parent-teacher progress updates.',
-  },
-];
 
 const RESOURCES = [
   {
@@ -165,11 +166,12 @@ export default async function HomePage() {
   const { settings, slides, courses, batches, faculty, testimonials, achievements, faqs, announcements } =
     await getHomeData();
 
+  // Prepare stats from settings or actual data
   const stats = [
-    { label: 'Students Taught', value: Number(settings.stat_students || 500), icon: Users },
-    { label: 'Expert Faculty', value: Number(settings.stat_faculty || 12), icon: GraduationCap },
-    { label: 'Active Courses', value: Number(settings.stat_courses || courses.length || 6), icon: BookOpen },
-    { label: 'Years of Excellence', value: Number(settings.stat_years || 8), icon: Trophy },
+    { label: 'Students Enrolled', value: Number(settings.stat_students || 2500), icon: <Users className="h-5 w-5" />, suffix: '+' },
+    { label: 'Expert Faculty', value: Number(settings.stat_faculty || faculty.length || 25), icon: <GraduationCap className="h-5 w-5" />, suffix: '+' },
+    { label: 'Courses Available', value: Number(settings.stat_courses || courses.length || 15), icon: <BookOpen className="h-5 w-5" />, suffix: '+' },
+    { label: 'Years of Excellence', value: Number(settings.stat_years || 8), icon: <Trophy className="h-5 w-5" />, suffix: '+' },
   ];
 
   const toppers = achievements.filter((a: any) => a.is_topper);
@@ -191,16 +193,22 @@ export default async function HomePage() {
             subtitle:
               settings.hero_subtext ||
               'Structured offline & online coaching for Class 6–12 with small batches, weekly mock tests, and dedicated parent progress tracking.',
-            badge_text: settings.hero_badge || 'Admissions Open · 2026–27 Session',
+            badge_text: settings.hero_badge || 'Admissions Open · 2025–26 Session',
             cta_primary_label: settings.hero_primary_cta || 'Explore Courses',
             cta_primary_href: '/classes',
             cta_secondary_label: settings.hero_secondary_cta || 'Enquire Now',
-            cta_secondary_href: '#enquiry',
+            cta_secondary_href: '/contact?enquiry=true',
             image_url:
               settings.hero_image ||
               'https://images.pexels.com/photos/8617941/pexels-photo-8617941.jpeg?auto=compress&cs=tinysrgb&w=1600',
             sort_order: 1,
             is_active: true,
+            stats: [
+              { label: 'Students Enrolled', value: '2,500+', icon: <Users className="h-5 w-5" /> },
+              { label: 'Expert Faculty', value: '25+', icon: <GraduationCap className="h-5 w-5" /> },
+              { label: 'Courses Available', value: '15+', icon: <BookOpen className="h-5 w-5" /> },
+              { label: 'Years Excellence', value: '8+', icon: <Award className="h-5 w-5" /> },
+            ],
           },
         ];
 
@@ -213,48 +221,37 @@ export default async function HomePage() {
     <PublicShell initialSettings={settings}>
       {/* Live announcements ticker */}
       {announcements.length > 0 && (
-        <div className="border-b bg-gradient-to-r from-primary via-secondary to-primary py-2 text-white">
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="border-b bg-gradient-to-r from-primary via-secondary to-primary py-2 text-white"
+        >
           <div className="container-wide flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs sm:text-[13px]">
-            <span className="inline-flex items-center gap-1.5 font-extrabold text-amber-300">
+            <span className="inline-flex items-center gap-1.5 font-extrabold text-gold">
               <Megaphone className="h-3.5 w-3.5" />
               {announcements[0].title}:
             </span>
             <span className="text-white/90">{announcements[0].body}</span>
           </div>
-        </div>
+        </motion.div>
       )}
 
-      {/* 1. Interactive Hero Slider (DB-driven, Superadmin-controlled) */}
+      {/* 1. Hero Slider */}
       <HeroSlider slides={fallbackSlides} />
 
-      {/* 2. Trust-building Statistics Strip */}
-      <section className="relative z-20 border-b bg-card shadow-sm">
-        <div className="container-wide py-9 lg:py-11">
-          <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-            {stats.map((s) => (
-              <Reveal key={s.label} className="text-center">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-secondary/10 text-secondary">
-                  <s.icon className="h-5 w-5" />
-                </div>
-                <p className="mt-2.5 text-2xl font-extrabold text-primary sm:text-4xl">
-                  <AnimatedCounter value={s.value} suffix="+" />
-                </p>
-                <p className="mt-1 text-[13px] font-semibold text-muted-foreground">{s.label}</p>
-              </Reveal>
-            ))}
-          </div>
-          {settings.stats_note && (
-            <p className="mt-5 text-center text-xs text-muted-foreground">{settings.stats_note}</p>
-          )}
-        </div>
-      </section>
+      {/* 2. Trust Statistics */}
+      <TrustStats
+        stats={stats}
+        note={settings.stats_note || 'Based on cumulative data since inception. Individual results may vary.'}
+      />
 
       {/* 3. About Second School Classes */}
-      <section className="py-16 lg:py-20">
+      <section className="py-16 lg:py-24">
         <div className="container-wide grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
           <Reveal>
             <div className="relative">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-xl ring-1 ring-border">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-card-elevated ring-1 ring-border">
                 <Image
                   src={aboutHomeImage}
                   alt="Students engaged in a classroom lesson at Second School Classes"
@@ -262,14 +259,22 @@ export default async function HomePage() {
                   className="object-cover"
                 />
               </div>
-              <div className="mt-4 flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-lg sm:absolute sm:-bottom-5 sm:-right-5 sm:mt-0 sm:max-w-[240px]">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400/20 text-amber-600">
-                  <Sparkles className="h-5 w-5" />
-                </div>
-                <div>
-                  <p className="text-sm font-extrabold text-primary">Student &amp; Parent Sync</p>
-                  <p className="text-xs text-muted-foreground">Attendance, scores &amp; feedback in one place</p>
-                </div>
+              <div className="mt-4 sm:absolute sm:-bottom-5 sm:-right-5 sm:mt-0 sm:max-w-[260px]">
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.5, delay: 0.3 }}
+                  className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card-elevated"
+                >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold">
+                    <Sparkles className="h-6 w-6" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-extrabold text-primary">Student &amp; Parent Sync</p>
+                    <p className="text-xs text-muted-foreground">Attendance, scores &amp; feedback in one place</p>
+                  </div>
+                </motion.div>
               </div>
             </div>
           </Reveal>
@@ -301,7 +306,7 @@ export default async function HomePage() {
             </div>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link href="/about">
-                <Button>
+                <Button className="gap-2">
                   Learn More <ArrowRight className="h-4 w-4" />
                 </Button>
               </Link>
@@ -314,48 +319,30 @@ export default async function HomePage() {
       </section>
 
       {/* 4. Why Choose Us */}
-      <section className="bg-muted/50 py-16 lg:py-20">
-        <div className="container-wide">
-          <Reveal>
-            <SectionHeading
-              eyebrow={settings.why_us_eyebrow || 'Why choose us'}
-              title={settings.why_us_title || 'Built around how students actually excel'}
-            />
-          </Reveal>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {WHY_US.map((item, i) => (
-              <MotionFadeUp key={item.title} delay={i * 0.04}>
-                <SpotlightCard className="h-full p-5">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary/10 text-secondary transition-colors group-hover:bg-secondary group-hover:text-white">
-                    <item.icon className="h-5 w-5" />
-                  </div>
-                  <h3 className="mt-4 text-[15px] font-extrabold">{item.title}</h3>
-                  <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{item.text}</p>
-                </SpotlightCard>
-              </MotionFadeUp>
-            ))}
-          </div>
-        </div>
-      </section>
+      <WhyChooseUs
+        eyebrow={settings.why_us_eyebrow || 'Why choose us'}
+        title={settings.why_us_title || 'Built around how students actually excel'}
+        subtitle="Every feature is designed around real student needs — from concept clarity to measurable progress."
+      />
 
-      {/* 5. Courses & Programmes */}
-      <section className="py-16 lg:py-20">
+      {/* 5. Courses Section */}
+      <section className="py-16 lg:py-24">
         <div className="container-wide">
           <Reveal>
             <SectionHeading
-              eyebrow={settings.classes_eyebrow || 'Our classes'}
-              title={settings.classes_title || 'Programmes for every stage of school'}
+              eyebrow={settings.classes_eyebrow || 'Our programmes'}
+              title={settings.classes_title || 'Structured coaching for every stage'}
               subtitle={
                 settings.classes_subtitle ||
-                'Structured coaching across Class 6–12 in classroom, live online, and hybrid modes.'
+                'Class 6–12 programmes in classroom, live online, and hybrid modes — search and filter to find your fit.'
               }
             />
           </Reveal>
           {courses.length > 0 ? (
-            <div className="mt-10">
-              <SplideCarousel perPage={3} label="Courses and programmes">
+            <Reveal delay={100}>
+              <SplideCarousel perPage={3} label="Courses and programmes" className="mt-10">
                 {courses.slice(0, 9).map((course) => (
-                  <Card key={course.id} className="group flex h-full flex-col overflow-hidden pt-0 transition-all hover:border-secondary/40 hover:shadow-xl">
+                  <Card key={course.id} className="group flex h-full flex-col overflow-hidden pt-0 transition-all hover:border-primary/30 hover:shadow-card-hover">
                     <div className="relative aspect-[16/9]">
                       {course.image_url ? (
                         <Image
@@ -400,19 +387,21 @@ export default async function HomePage() {
                   </Card>
                 ))}
               </SplideCarousel>
-            </div>
+            </Reveal>
           ) : (
-            <div className="mt-10 rounded-2xl border border-dashed bg-card p-10 text-center">
-              <GraduationCap className="mx-auto h-10 w-10 text-primary/40" />
-              <p className="mt-3 text-base font-bold text-foreground">New session batches are being published</p>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Submit an enquiry below to get the latest Class 6–12 timetable and fee structure.
-              </p>
-            </div>
+            <Reveal delay={100}>
+              <div className="mt-10 rounded-2xl border border-dashed bg-card p-10 text-center">
+                <GraduationCap className="mx-auto h-10 w-10 text-primary/40" />
+                <p className="mt-3 text-base font-bold text-foreground">New session batches are being published</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Submit an enquiry below to get the latest Class 6–12 timetable and fee structure.
+                </p>
+              </div>
+            </Reveal>
           )}
           <div className="mt-10 text-center">
             <Link href="/classes">
-              <Button variant="outline" size="lg">
+              <Button variant="outline" size="lg" className="gap-2">
                 View All Classes <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
@@ -420,9 +409,9 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* 6. Upcoming Batches (DB-driven) */}
+      {/* 6. Upcoming Batches */}
       {batches.length > 0 && (
-        <section className="border-y bg-slate-950 py-14 text-white lg:py-16">
+        <section className="border-y bg-slate-950 py-14 text-white lg:py-20">
           <div className="container-wide">
             <Reveal>
               <SectionHeading
@@ -432,73 +421,56 @@ export default async function HomePage() {
                 subtitle="Limited seat batches starting soon — book your counselling slot early."
               />
             </Reveal>
-            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {batches.slice(0, 6).map((b) => (
-                <div
-                  key={b.id}
-                  className="rounded-2xl border border-white/15 bg-white/5 p-5 backdrop-blur-sm transition hover:border-amber-400/50 hover:bg-white/10"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <Badge className="bg-amber-400 text-slate-950 hover:bg-amber-400">
-                        {b.mode.toUpperCase()}
-                      </Badge>
-                      <h3 className="mt-3 text-base font-extrabold">{b.name}</h3>
+            <Reveal delay={100}>
+              <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {batches.slice(0, 6).map((b) => (
+                  <div
+                    key={b.id}
+                    className="relative rounded-2xl border border-white/15 bg-white/5 p-5 backdrop-blur-sm transition-all duration-300 hover:border-gold/50 hover:bg-white/10 hover:shadow-[0_0_30px_rgba(245,158,11,0.15)]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <Badge className="bg-gold text-slate-950 hover:bg-gold">
+                          {b.mode.toUpperCase()}
+                        </Badge>
+                        <h3 className="mt-3 text-base font-extrabold">{b.name}</h3>
+                      </div>
+                      {b.class_label && (
+                        <span className="text-xs font-semibold text-slate-300">{b.class_label}</span>
+                      )}
                     </div>
-                    {b.class_label && (
-                      <span className="text-xs font-semibold text-slate-300">{b.class_label}</span>
+                    {b.schedule_text && (
+                      <p className="mt-2.5 flex items-center gap-2 text-xs text-slate-300">
+                        <Clock className="h-3.5 w-3.5 text-gold" />
+                        {b.schedule_text}
+                      </p>
                     )}
+                    {b.start_date && (
+                      <p className="mt-1.5 flex items-center gap-2 text-xs text-slate-300">
+                        <CalendarDays className="h-3.5 w-3.5 text-gold" />
+                        Starts {new Date(b.start_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                      </p>
+                    )}
+                    <Link href="/register" className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-gold hover:underline">
+                      Apply for this batch <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
                   </div>
-                  {b.schedule_text && (
-                    <p className="mt-2.5 flex items-center gap-2 text-xs text-slate-300">
-                      <Clock className="h-3.5 w-3.5 text-amber-400" />
-                      {b.schedule_text}
-                    </p>
-                  )}
-                  {b.start_date && (
-                    <p className="mt-1.5 flex items-center gap-2 text-xs text-slate-300">
-                      <CalendarDays className="h-3.5 w-3.5 text-amber-400" />
-                      Starts {new Date(b.start_date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
-                    </p>
-                  )}
-                  <Link href="/register" className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-amber-300 hover:underline">
-                    Apply for this batch <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            </Reveal>
           </div>
         </section>
       )}
 
-      {/* 7. Teaching Methodology */}
-      <section className="bg-muted/40 py-16 lg:py-20">
-        <div className="container-wide">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Teaching methodology"
-              title="A proven 4-step learning cycle"
-              subtitle="Consistent structure helps average learners become confident top performers."
-            />
-          </Reveal>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {METHODOLOGY.map((m, i) => (
-              <Reveal key={m.step} delay={i * 60}>
-                <div className="relative h-full rounded-2xl border bg-card p-6 shadow-sm">
-                  <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-sm font-extrabold text-white">
-                    {m.step}
-                  </span>
-                  <h3 className="mt-4 text-base font-extrabold text-foreground">{m.title}</h3>
-                  <p className="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">{m.text}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* 7. Learning Process */}
+      <LearningProcess
+        eyebrow="Teaching methodology"
+        title="A proven 5-step learning cycle"
+        subtitle="Consistent structure helps average learners become confident top performers."
+      />
 
-      {/* 8. Free Study Resources, PYQs & Online Test Series */}
-      <section className="bg-gradient-to-br from-primary via-slate-900 to-primary py-16 text-white lg:py-20">
+      {/* 8. Free Study Resources */}
+      <section className="bg-gradient-to-br from-primary via-slate-900 to-primary py-16 lg:py-24 text-white">
         <div className="container-wide">
           <Reveal>
             <SectionHeading
@@ -508,30 +480,38 @@ export default async function HomePage() {
               subtitle="Access curated academic resources anytime — online, structured, and exam-ready."
             />
           </Reveal>
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {RESOURCES.map((r, i) => (
-              <Reveal key={r.title} delay={i * 50}>
-                <Link href={r.href} className="block h-full">
-                  <div className="flex h-full flex-col rounded-2xl border border-white/15 bg-white/5 p-6 backdrop-blur-sm transition-all hover:-translate-y-1 hover:border-amber-400/50 hover:bg-white/10">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300">
-                      <r.icon className="h-6 w-6" />
+          <Reveal delay={100}>
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {RESOURCES.map((r, i) => (
+                <motion.div
+                  key={r.title}
+                  initial={{ opacity: 0, y: 20 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.1 }}
+                  transition={{ duration: 0.5, delay: i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <Link href={r.href} className="block h-full">
+                    <div className="flex h-full flex-col rounded-2xl border border-white/15 bg-white/5 p-6 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:bg-white/10 hover:shadow-[0_0_30px_rgba(245,158,11,0.15)]">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold/15 text-gold">
+                        <r.icon className="h-6 w-6" />
+                      </div>
+                      <h3 className="mt-4 text-base font-extrabold">{r.title}</h3>
+                      <p className="mt-2 flex-1 text-[13px] leading-relaxed text-slate-300">{r.text}</p>
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-bold text-gold">
+                        {r.cta} <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
                     </div>
-                    <h3 className="mt-4 text-base font-extrabold">{r.title}</h3>
-                    <p className="mt-2 flex-1 text-[13px] leading-relaxed text-slate-300">{r.text}</p>
-                    <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-bold text-amber-300">
-                      {r.cta} <ArrowRight className="h-3.5 w-3.5" />
-                    </span>
-                  </div>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
+          </Reveal>
         </div>
       </section>
 
-      {/* 9. Toppers Showcase & Student Achievements */}
+      {/* 9. Toppers & Achievements */}
       {achievements.length > 0 && (
-        <section className="py-16 lg:py-20">
+        <section className="py-16 lg:py-24">
           <div className="container-wide">
             <Reveal>
               <SectionHeading
@@ -541,134 +521,135 @@ export default async function HomePage() {
               />
             </Reveal>
             {toppers.length > 0 && (
-              <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {toppers.map((a: any) => (
-                  <Card key={a.id} className="overflow-hidden border-amber-300/60 bg-gradient-to-b from-amber-50/60 to-card">
-                    <CardContent className="flex items-center gap-4 pt-6">
-                      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-muted ring-2 ring-amber-400">
-                        {a.photo_url ? (
-                          <Image src={a.photo_url} alt={a.student_name || 'Topper'} fill className="object-cover" />
-                        ) : (
-                          <Trophy className="absolute inset-0 m-auto h-8 w-8 text-amber-500" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <Badge className="mb-1.5 bg-amber-400 text-slate-950 hover:bg-amber-400">
-                          {a.score_label || 'Top Performer'}
-                        </Badge>
-                        <p className="truncate text-base font-extrabold">{a.student_name}</p>
-                        <p className="text-xs font-semibold text-secondary">
-                          {a.exam_name} · {a.class_label} ({a.session_label})
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+              <Reveal delay={100}>
+                <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {toppers.map((a: any, idx) => (
+                    <motion.div
+                      key={a.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.1 }}
+                      transition={{ duration: 0.5, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <Card className="overflow-hidden border-gold/60 bg-gradient-to-b from-gold/10 to-card">
+                        <CardContent className="flex items-center gap-4 pt-6">
+                          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-muted ring-2 ring-gold/50">
+                            {a.photo_url ? (
+                              <Image src={a.photo_url} alt={a.student_name || 'Topper'} fill className="object-cover" />
+                            ) : (
+                              <Trophy className="absolute inset-0 m-auto h-8 w-8 text-gold" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <Badge className="mb-1.5 bg-gold text-slate-950 hover:bg-gold">
+                              {a.score_label || 'Top Performer'}
+                            </Badge>
+                            <p className="truncate text-base font-extrabold">{a.student_name}</p>
+                            <p className="text-xs font-semibold text-secondary">
+                              {a.exam_name} · {a.class_label} ({a.session_label})
+                            </p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  ))}
+                </div>
+              </Reveal>
             )}
             {regularAchievements.length > 0 && (
-              <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {regularAchievements.map((a: any, i) => (
-                  <Reveal key={a.id} delay={i * 50}>
-                    <Card className="h-full">
-                      <CardContent className="flex gap-4 pt-6">
-                        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
-                          {a.photo_url ? (
-                            <Image src={a.photo_url} alt={a.student_name || 'Student'} fill className="object-cover" />
-                          ) : (
-                            <Award className="absolute inset-0 m-auto h-6 w-6 text-primary/40" />
-                          )}
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[15px] font-extrabold">{a.student_name}</p>
-                          <p className="text-xs font-semibold text-secondary">
-                            {a.exam_name} - {a.class_label} ({a.session_label})
-                          </p>
-                          <p className="mt-1 text-[13px] text-muted-foreground">{a.details}</p>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Reveal>
-                ))}
-              </div>
+              <Reveal delay={200}>
+                <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {regularAchievements.map((a: any, i) => (
+                    <motion.div
+                      key={a.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.1 }}
+                      transition={{ duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <Card className="h-full">
+                        <CardContent className="flex gap-4 pt-6">
+                          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+                            {a.photo_url ? (
+                              <Image src={a.photo_url} alt={a.student_name || 'Student'} fill className="object-cover" />
+                            ) : (
+                              <Award className="absolute inset-0 m-auto h-6 w-6 text-primary/40" />
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[15px] font-extrabold">{a.student_name}</p>
+                            <p className="text-xs font-semibold text-secondary">
+                              {a.exam_name} - {a.class_label} ({a.session_label})
+                            </p>
+                            <p className="mt-1 text-[13px] text-muted-foreground">{a.details}</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </motion.div>
+                  ))}
+                </div>
+              </Reveal>
             )}
           </div>
         </section>
       )}
 
-      {/* 10. Faculty & Teachers */}
+      {/* 10. Faculty Showcase */}
       {faculty.length > 0 && (
-        <section className="bg-muted/50 py-16 lg:py-20">
-          <div className="container-wide">
-            <Reveal>
-              <SectionHeading
-                eyebrow="Our faculty"
-                title="Dedicated mentors who care"
-                subtitle={
-                  settings.faculty_subtitle ||
-                  'Experienced subject specialists committed to clarity, discipline, and student growth.'
-                }
-              />
-            </Reveal>
-            <div className="mt-10">
-              <SplideCarousel perPage={4} label="Faculty members">
-                {faculty.map((f) => (
-                  <Card key={f.id} className="h-full overflow-hidden pt-0 text-center transition hover:shadow-lg">
-                    <div className="relative aspect-square bg-muted">
-                      {f.photo_url ? (
-                        <Image src={f.photo_url} alt={f.name} fill className="object-cover" />
-                      ) : (
-                        <Users className="absolute inset-0 m-auto h-10 w-10 text-primary/30" />
-                      )}
-                    </div>
-                    <CardContent className="pt-4">
-                      <h3 className="text-[15px] font-extrabold">{f.name}</h3>
-                      <p className="text-xs font-bold text-secondary">
-                        {[f.designation, f.subject].filter(Boolean).join(' · ')}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {[f.qualification, f.experience].filter(Boolean).join(' - ')}
-                      </p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </SplideCarousel>
-            </div>
-          </div>
-        </section>
+        <FacultyShowcase
+          faculty={faculty}
+          eyebrow={settings.faculty_eyebrow || 'Our faculty'}
+          title={settings.faculty_title || 'Dedicated mentors who care'}
+          subtitle={
+            settings.faculty_subtitle ||
+            'Experienced subject specialists committed to clarity, discipline, and student growth.'
+          }
+        />
       )}
 
       {/* 11. Latest Announcements */}
       {announcements.length > 0 && (
-        <section className="py-14 lg:py-16">
+        <section className="py-14 lg:py-20">
           <div className="container-wide">
-            <SectionHeading eyebrow="Latest updates" title="Announcements & notices" />
-            <div className="mt-8 grid gap-4 md:grid-cols-2">
-              {announcements.map((a: any) => (
-                <Card key={a.id} className="h-full border-l-4 border-l-secondary">
-                  <CardContent className="pt-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 text-xs font-bold text-secondary">
-                        <Megaphone className="h-3.5 w-3.5" />
-                        {a.is_pinned ? 'Pinned Notice' : 'Announcement'}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {a.created_at ? new Date(a.created_at).toLocaleDateString('en-IN') : ''}
-                      </span>
-                    </div>
-                    <h3 className="mt-2 text-base font-extrabold">{a.title}</h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{a.body}</p>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
+            <Reveal>
+              <SectionHeading eyebrow="Latest updates" title="Announcements & notices" />
+            </Reveal>
+            <Reveal delay={100}>
+              <div className="mt-8 grid gap-4 md:grid-cols-2">
+                {announcements.map((a: any, idx) => (
+                  <motion.div
+                    key={a.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.1 }}
+                    transition={{ duration: 0.5, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <Card className="h-full border-l-4 border-l-secondary">
+                      <CardContent className="pt-5">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold text-secondary">
+                            <Megaphone className="h-3.5 w-3.5" />
+                            {a.is_pinned ? 'Pinned Notice' : 'Announcement'}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {a.created_at ? new Date(a.created_at).toLocaleDateString('en-IN') : ''}
+                          </span>
+                        </div>
+                        <h3 className="mt-2 text-base font-extrabold">{a.title}</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">{a.body}</p>
+                      </CardContent>
+                    </Card>
+                  </motion.div>
+                ))}
+              </div>
+            </Reveal>
           </div>
         </section>
       )}
 
-      {/* 12. Student & Parent Testimonials */}
+      {/* 12. Testimonials */}
       {testimonials.length > 0 && (
-        <section className="bg-muted/40 py-16 lg:py-20">
+        <section className="bg-muted/40 py-16 lg:py-24">
           <div className="container-wide">
             <Reveal>
               <SectionHeading
@@ -677,81 +658,76 @@ export default async function HomePage() {
                 subtitle={settings.testimonials_subtitle}
               />
             </Reveal>
-            {studentTestimonials.length > 0 && (
+            <Reveal delay={100}>
               <div className="mt-8">
                 <h3 className="mb-4 text-center text-sm font-extrabold uppercase tracking-wider text-secondary">
                   Student Voices
                 </h3>
                 <TestimonialCarousel testimonials={studentTestimonials} />
               </div>
-            )}
+            </Reveal>
             {parentTestimonials.length > 0 && (
-              <div className="mt-12">
-                <h3 className="mb-4 text-center text-sm font-extrabold uppercase tracking-wider text-primary">
-                  Parent Feedback
-                </h3>
-                <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  {parentTestimonials.map((t: any) => (
-                    <Card key={t.id} className="h-full">
-                      <CardContent className="pt-6">
-                        <div className="flex gap-0.5 text-amber-400">
-                          {Array.from({ length: Number(t.rating || 5) }).map((_, idx) => (
-                            <Star key={idx} className="h-4 w-4 fill-current" />
-                          ))}
-                        </div>
-                        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">&ldquo;{t.quote}&rdquo;</p>
-                        <p className="mt-4 text-sm font-extrabold text-foreground">{t.student_name}</p>
-                        <p className="text-xs text-muted-foreground">Parent · {t.class_label}</p>
-                      </CardContent>
-                    </Card>
-                  ))}
+              <Reveal delay={200}>
+                <div className="mt-12">
+                  <h3 className="mb-4 text-center text-sm font-extrabold uppercase tracking-wider text-primary">
+                    Parent Feedback
+                  </h3>
+                  <TestimonialCarousel testimonials={parentTestimonials} />
                 </div>
-              </div>
+              </Reveal>
             )}
           </div>
         </section>
       )}
 
-      {/* 13. Student & Parent Digital Portals Strip */}
-      <section className="py-14 lg:py-16">
+      {/* 13. Student & Parent Portals */}
+      <section className="py-14 lg:py-20">
         <div className="container-wide grid gap-6 md:grid-cols-2">
-          <div className="flex flex-col justify-between rounded-3xl border bg-gradient-to-br from-blue-50 to-white p-7 shadow-sm">
-            <div>
-              <Badge variant="secondary" className="mb-3">For Enrolled Students</Badge>
-              <h3 className="text-2xl font-extrabold text-primary">Student Learning Portal</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Access your timetable, attendance, assignments, online tests, results, saved study materials, and doubt desk with registered mobile OTP login.
-              </p>
+          <Reveal>
+            <div className="flex flex-col justify-between rounded-3xl border bg-gradient-to-br from-blue-50 to-white p-7 shadow-sm">
+              <div>
+                <Badge variant="secondary" className="mb-3">For Enrolled Students</Badge>
+                <h3 className="text-2xl font-extrabold text-primary">Student Learning Portal</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  Access your timetable, attendance, assignments, online tests, results, saved study materials, and doubt desk with registered mobile OTP login.
+                </p>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/login">
+                  <Button className="gap-2">
+                    Student Login <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link href="/register">
+                  <Button variant="outline">Apply for Admission</Button>
+                </Link>
+              </div>
             </div>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/login">
-                <Button>Student Login <ArrowRight className="h-4 w-4" /></Button>
-              </Link>
-              <Link href="/register">
-                <Button variant="outline">Apply for Admission</Button>
-              </Link>
+          </Reveal>
+          <Reveal delay={100}>
+            <div className="flex flex-col justify-between rounded-3xl border bg-gradient-to-br from-gold/10 to-white p-7 shadow-sm">
+              <div>
+                <Badge className="mb-3 bg-gold text-slate-950 hover:bg-gold">For Parents &amp; Guardians</Badge>
+                <h3 className="text-2xl font-extrabold text-primary">Parent Progress Dashboard</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  Track your child&apos;s daily attendance, mock test performance, fee status, upcoming exams, and direct teacher feedback using your registered guardian mobile.
+                </p>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/parent/login">
+                  <Button variant="gold" className="gap-2">
+                    Parent Login <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+              </div>
             </div>
-          </div>
-          <div className="flex flex-col justify-between rounded-3xl border bg-gradient-to-br from-amber-50 to-white p-7 shadow-sm">
-            <div>
-              <Badge className="mb-3 bg-amber-400 text-slate-950 hover:bg-amber-400">For Parents &amp; Guardians</Badge>
-              <h3 className="text-2xl font-extrabold text-primary">Parent Progress Dashboard</h3>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                Track your child&apos;s daily attendance, mock test performance, fee status, upcoming exams, and direct teacher feedback using your registered guardian mobile.
-              </p>
-            </div>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/parent/login">
-                <Button variant="gold">Parent Login <ArrowRight className="h-4 w-4" /></Button>
-              </Link>
-            </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* 14. FAQs */}
       {faqs.length > 0 && (
-        <section className="bg-muted/50 py-16 lg:py-20">
+        <section className="bg-muted/40 py-16 lg:py-24">
           <div className="container-wide max-w-3xl">
             <Reveal>
               <SectionHeading eyebrow="FAQs" title="Frequently asked questions" />
@@ -774,56 +750,65 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* 15. Admission Enquiry Form + Contact & Location */}
-      <section id="enquiry" className="py-16 lg:py-20">
+      {/* 15. Admission Enquiry Form + Contact */}
+      <section id="enquiry" className="py-16 lg:py-24">
         <div className="container-wide grid gap-10 lg:grid-cols-5">
           <div className="lg:col-span-2">
-            <SectionHeading
-              align="left"
-              eyebrow="Admissions & contact"
-              title="Ready to start your journey with SSC?"
-              subtitle="Fill in the enquiry form for a callback from our academic counsellor, batch details, and fee structure."
-            />
-            <div className="mt-6 space-y-4 text-sm">
-              <div className="flex items-start gap-3 rounded-2xl border bg-card p-4">
-                <Phone className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
-                <div>
-                  <p className="font-bold text-foreground">Call / WhatsApp</p>
-                  <a href={`tel:${phone.replace(/\s/g, '')}`} className="text-muted-foreground hover:text-primary">{phone}</a>
+            <Reveal>
+              <SectionHeading
+                align="left"
+                eyebrow="Admissions & contact"
+                title="Ready to start your journey with SSC?"
+                subtitle="Fill in the enquiry form for a callback from our academic counsellor, batch details, and fee structure."
+              />
+            </Reveal>
+            <Reveal delay={100}>
+              <div className="mt-6 space-y-4 text-sm">
+                <div className="flex items-start gap-3 rounded-2xl border bg-card p-4">
+                  <Phone className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
+                  <div>
+                    <p className="font-bold text-foreground">Call / WhatsApp</p>
+                    <a href={`tel:${phone.replace(/\s/g, '')}`} className="text-muted-foreground hover:text-primary">{phone}</a>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-start gap-3 rounded-2xl border bg-card p-4">
-                <Mail className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
-                <div>
-                  <p className="font-bold text-foreground">Email</p>
-                  <a href={`mailto:${email}`} className="break-all text-muted-foreground hover:text-primary">{email}</a>
+                <div className="flex items-start gap-3 rounded-2xl border bg-card p-4">
+                  <Mail className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
+                  <div>
+                    <p className="font-bold text-foreground">Email</p>
+                    <a href={`mailto:${email}`} className="break-all text-muted-foreground hover:text-primary">{email}</a>
+                  </div>
                 </div>
-              </div>
-              <div className="flex items-start gap-3 rounded-2xl border bg-card p-4">
-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
-                <div>
-                  <p className="font-bold text-foreground">Campus &amp; Hours</p>
-                  <p className="text-muted-foreground">{address}</p>
-                  <p className="mt-1 text-xs font-semibold text-secondary">{timings}</p>
+                <div className="flex items-start gap-3 rounded-2xl border bg-card p-4">
+                  <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
+                  <div>
+                    <p className="font-bold text-foreground">Campus &amp; Hours</p>
+                    <p className="text-muted-foreground">{address}</p>
+                    <p className="mt-1 text-xs font-semibold text-secondary">{timings}</p>
+                  </div>
                 </div>
+                <ul className="space-y-2 pt-2 text-xs text-muted-foreground">
+                  <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-success" /> Free academic counselling &amp; diagnostic interaction</li>
+                  <li className="flex items-center gap-2"><Target className="h-4 w-4 text-success" /> Small batch allocation matched to student pace</li>
+                </ul>
               </div>
-              <ul className="space-y-2 pt-2 text-xs text-muted-foreground">
-                <li className="flex items-center gap-2"><CheckCircle2 className="h-4 w-4 text-success" /> Free academic counselling &amp; diagnostic interaction</li>
-                <li className="flex items-center gap-2"><Target className="h-4 w-4 text-success" /> Small batch allocation matched to student pace</li>
-              </ul>
-            </div>
+            </Reveal>
           </div>
-          <Card className="lg:col-span-3">
-            <CardContent className="p-6 sm:p-8">
-              <h3 className="text-xl font-extrabold text-primary">Admission Enquiry Form</h3>
-              <p className="mb-5 mt-1 text-sm text-muted-foreground">
-                Saved directly to our admissions desk — we usually respond within 24 hours.
-              </p>
-              <EnquiryForm sourcePage="homepage" />
-            </CardContent>
-          </Card>
+          <Reveal delay={200}>
+            <Card className="lg:col-span-3">
+              <CardContent className="p-6 sm:p-8">
+                <h3 className="text-xl font-extrabold text-primary">Admission Enquiry Form</h3>
+                <p className="mb-5 mt-1 text-sm text-muted-foreground">
+                  Saved directly to our admissions desk — we usually respond within 24 hours.
+                </p>
+                <EnquiryForm sourcePage="homepage" />
+              </CardContent>
+            </Card>
+          </Reveal>
         </div>
       </section>
+
+      {/* Final CTA */}
+      <FinalCta settings={settings} />
     </PublicShell>
   );
 }

@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
-import { Phone, Mail, MapPin, Clock } from 'lucide-react';
+import { motion } from 'framer-motion';
+import Link from 'next/link';
+import { Phone, Mail, MapPin, Clock, ArrowRight, Sparkles, Users, CheckCircle2, Target, GraduationCap } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
 import { Reveal } from '@/components/site/reveal';
@@ -13,7 +16,20 @@ export const metadata: Metadata = {
   description:
     'Contact Second School Classes for admissions and counselling. Call, email or submit an enquiry - our team responds within one working day.',
   alternates: { canonical: '/contact' },
+  openGraph: {
+    type: 'website',
+    siteName: 'Second School Classes',
+    title: 'Contact Us | Second School Classes',
+    description: 'Get in touch for admissions, counselling, and course information. We respond within 24 hours.',
+  },
 };
+
+const CONTACT_BENEFITS = [
+  { icon: CheckCircle2, text: 'Free academic counselling &amp; diagnostic interaction' },
+  { icon: Target, text: 'Small batch allocation matched to student pace' },
+  { icon: GraduationCap, text: 'Expert faculty guidance from day one' },
+  { icon: Users, text: 'Parent progress tracking &amp; regular updates' },
+];
 
 export default async function ContactPage({
   searchParams,
@@ -34,50 +50,79 @@ export default async function ContactPage({
 
   return (
     <PublicShell initialSettings={settings}>
-      <section className="bg-primary py-14 lg:py-20">
-        <div className="container-wide">
-          <SectionHeading
-            as="h1"
-            light
-            align="left"
-            eyebrow="Contact Us"
-            title="Let's talk about your goals"
-            subtitle="Call, visit or send an enquiry - our counselling team responds within one working day."
-          />
+      {/* Hero Section */}
+      <section className="relative overflow-hidden bg-primary py-16 lg:py-24">
+        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-gold/10 blur-3xl" />
+          <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
+        </div>
+        <div className="container-wide relative">
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-3xl"
+          >
+            <SectionHeading
+              as="h1"
+              light
+              align="left"
+              eyebrow="Contact Us"
+              title="Let&apos;s talk about your goals"
+              subtitle="Call, visit or send an enquiry - our counselling team responds within one working day."
+            />
+            <div className="mt-8 flex flex-wrap gap-4">
+              {phone && (
+                <Link href={`tel:${phone.replace(/\s/g, '')}`} className="inline-flex">
+                  <Button size="lg" variant="gold" className="gap-2">
+                    <Phone className="h-4 w-4" />
+                    Call Now
+                  </Button>
+                </Link>
+              )}
+              <Link href={`mailto:${email}`} className="inline-flex">
+                <Button size="lg" variant="outlineLight" className="gap-2">
+                  <Mail className="h-4 w-4" />
+                  Email Us
+                </Button>
+              </Link>
+            </div>
+          </motion.div>
         </div>
       </section>
 
+      {/* Contact Info & Form */}
       <section className="py-12 lg:py-16">
         <div className="container-wide grid gap-10 lg:grid-cols-5">
-          <div className="space-y-6 lg:col-span-2">
+          <div className="lg:col-span-2">
             <Reveal>
-              <Card>
+              <Card className="h-full">
                 <CardContent className="space-y-5 pt-6">
                   {phone && (
                     <a href={`tel:${phone.replace(/\s/g, '')}`} className="flex items-start gap-3 group">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
                         <Phone className="h-5 w-5" />
                       </div>
                       <div>
-                        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Phone</p>
+                        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Phone / WhatsApp</p>
                         <p className="text-sm font-semibold group-hover:text-primary">{phone}</p>
                       </div>
                     </a>
                   )}
                   {email && (
                     <a href={`mailto:${email}`} className="flex items-start gap-3 group">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
                         <Mail className="h-5 w-5" />
                       </div>
                       <div>
                         <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Email</p>
-                        <p className="text-sm font-semibold group-hover:text-primary">{email}</p>
+                        <p className="text-sm font-semibold group-hover:text-primary break-all">{email}</p>
                       </div>
                     </a>
                   )}
                   {address && (
                     <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
                         <MapPin className="h-5 w-5" />
                       </div>
                       <div>
@@ -88,7 +133,7 @@ export default async function ContactPage({
                   )}
                   {hours && (
                     <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
                         <Clock className="h-5 w-5" />
                       </div>
                       <div>
@@ -101,7 +146,7 @@ export default async function ContactPage({
               </Card>
             </Reveal>
             <Reveal delay={100}>
-              <div className="overflow-hidden rounded-2xl border shadow-sm">
+              <div className="mt-6 overflow-hidden rounded-2xl border shadow-sm">
                 <iframe
                   title="Second School Classes location map"
                   src={`https://www.google.com/maps?q=${mapQuery}&output=embed`}
@@ -110,6 +155,25 @@ export default async function ContactPage({
                   referrerPolicy="no-referrer-when-downgrade"
                   allowFullScreen
                 />
+              </div>
+            </Reveal>
+            <Reveal delay={200}>
+              <div className="mt-6 space-y-3">
+                {CONTACT_BENEFITS.map((benefit, i) => (
+                  <motion.li
+                    key={benefit.text}
+                    initial={{ opacity: 0, x: -20 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={{ once: true, amount: 0.1 }}
+                    transition={{ duration: 0.4, delay: i * 0.08 }}
+                    className="flex items-center gap-2 text-sm text-muted-foreground"
+                  >
+                    <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success/10 text-success">
+                      <benefit.icon className="h-3 w-3" />
+                    </span>
+                    <span dangerouslySetInnerHTML={{ __html: benefit.text }} />
+                  </motion.li>
+                ))}
               </div>
             </Reveal>
           </div>
