@@ -8,7 +8,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { BookOpen, ClipboardCheck, FileText, Megaphone, Trophy } from 'lucide-react';
+import { BookOpen, ClipboardCheck, FileText, Megaphone } from 'lucide-react';
 import {
   StudentGreeting,
   StudentOverviewWidgets,
@@ -26,23 +26,20 @@ export default async function StudentDashboard() {
   ]);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8">
-      <div className="rounded-3xl bg-primary p-6 text-white sm:p-8">
-        <h1 className="text-2xl font-extrabold sm:text-3xl">
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-primary p-5 text-white sm:p-6">
+        <h1 className="text-xl font-extrabold sm:text-2xl">
           <StudentGreeting />
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-white/75">
-          Track your classes, attempt online tests, and access all study materials, previous year papers and ebooks.
-        </p>
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           <Link href="/student/dashboard/my-tests">
-            <Button variant="gold" size="sm">Attempt a Test</Button>
+            <Button variant="gold" size="sm">Tests</Button>
           </Link>
           <Link href="/student/dashboard/materials">
-            <Button variant="outlineLight" size="sm">Open Study Material</Button>
+            <Button variant="outlineLight" size="sm">Study Material</Button>
           </Link>
-          <Link href="/student/dashboard/papers">
-            <Button variant="outlineLight" size="sm">PYQ Papers</Button>
+          <Link href="/student/dashboard/academics">
+            <Button variant="outlineLight" size="sm">Timetable &amp; Attendance</Button>
           </Link>
         </div>
       </div>
@@ -53,7 +50,7 @@ export default async function StudentDashboard() {
         <section className="space-y-4 lg:col-span-2">
           <div className="flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-extrabold">
-              <ClipboardCheck className="h-5 w-5 text-secondary" /> Available Tests
+              <ClipboardCheck className="h-5 w-5 text-secondary" /> Upcoming Tests
             </h2>
             <Link href="/student/dashboard/my-tests" className="text-[13px] font-semibold text-secondary hover:underline">
               View all
@@ -75,7 +72,7 @@ export default async function StudentDashboard() {
                   </div>
                   <div className="mt-3 flex items-center justify-between">
                     <p className="text-xs text-muted-foreground">
-                      {t.duration_minutes} min - {t.total_marks} marks
+                      {t.duration_minutes}m · {t.total_marks} marks
                     </p>
                     <Link href={`/test-series/${t.id}`}>
                       <Button size="sm" variant="outline">Start</Button>
@@ -91,7 +88,7 @@ export default async function StudentDashboard() {
 
           <div className="flex items-center justify-between pt-2">
             <h2 className="flex items-center gap-2 text-lg font-extrabold">
-              <FileText className="h-5 w-5 text-secondary" /> Recent Study Material
+              <FileText className="h-5 w-5 text-secondary" /> Study Material
             </h2>
             <Link href="/student/dashboard/materials" className="text-[13px] font-semibold text-secondary hover:underline">
               View all
@@ -118,37 +115,20 @@ export default async function StudentDashboard() {
 
         <section>
           <h2 className="flex items-center gap-2 text-lg font-extrabold">
-            <Megaphone className="h-5 w-5 text-secondary" /> Announcements
+            <Megaphone className="h-5 w-5 text-secondary" /> Notices
           </h2>
           <div className="mt-4 space-y-3">
             {announcements.map((a: any) => (
               <Card key={a.id}>
-                <CardContent className="pt-5">
+                <CardContent className="pt-4">
                   <p className="text-[14px] font-extrabold">{a.title}</p>
                   <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">{a.body}</p>
-                  <p className="mt-2 text-[11px] font-semibold text-muted-foreground">
-                    {new Date(a.created_at).toLocaleDateString('en-IN', {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
-                  </p>
                 </CardContent>
               </Card>
             ))}
             {announcements.length === 0 && (
-              <p className="text-sm text-muted-foreground">No announcements yet.</p>
+              <p className="text-sm text-muted-foreground">No announcements.</p>
             )}
-          </div>
-
-          <div className="mt-6 rounded-2xl border border-gold/40 bg-gold/5 p-4">
-            <p className="flex items-center gap-2 text-sm font-extrabold text-[#8a5b00]">
-              <Trophy className="h-4 w-4" /> Keep it up!
-            </p>
-            <p className="mt-1 text-[13px] leading-relaxed text-[#8a5b00]/80">
-              Regular practice is the single biggest predictor of exam success. Attempt at least
-              one test every week.
-            </p>
           </div>
         </section>
       </div>

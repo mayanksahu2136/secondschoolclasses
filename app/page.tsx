@@ -31,6 +31,8 @@ import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
 import { HeroSlider } from '@/components/site/hero-slider';
+import { SplideCarousel } from '@/components/site/splide-carousel';
+import { MotionFadeUp, SpotlightCard } from '@/components/site/motion-primitives';
 import { Reveal } from '@/components/site/reveal';
 import { AnimatedCounter } from '@/components/site/animated-counter';
 import { TestimonialCarousel } from '@/components/site/testimonial-carousel';
@@ -322,15 +324,15 @@ export default async function HomePage() {
           </Reveal>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {WHY_US.map((item, i) => (
-              <Reveal key={item.title} delay={i * 40}>
-                <div className="group h-full rounded-2xl border bg-card p-5 transition-all hover:-translate-y-1 hover:border-secondary/40 hover:shadow-lg">
+              <MotionFadeUp key={item.title} delay={i * 0.04}>
+                <SpotlightCard className="h-full p-5">
                   <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-secondary/10 text-secondary transition-colors group-hover:bg-secondary group-hover:text-white">
                     <item.icon className="h-5 w-5" />
                   </div>
                   <h3 className="mt-4 text-[15px] font-extrabold">{item.title}</h3>
                   <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{item.text}</p>
-                </div>
-              </Reveal>
+                </SpotlightCard>
+              </MotionFadeUp>
             ))}
           </div>
         </div>
@@ -350,10 +352,10 @@ export default async function HomePage() {
             />
           </Reveal>
           {courses.length > 0 ? (
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {courses.slice(0, 6).map((course, i) => (
-                <Reveal key={course.id} delay={i * 50}>
-                  <Card className="group flex h-full flex-col overflow-hidden pt-0 transition-all hover:-translate-y-1 hover:shadow-xl">
+            <div className="mt-10">
+              <SplideCarousel perPage={3} label="Courses and programmes">
+                {courses.slice(0, 9).map((course) => (
+                  <Card key={course.id} className="group flex h-full flex-col overflow-hidden pt-0 transition-all hover:border-secondary/40 hover:shadow-xl">
                     <div className="relative aspect-[16/9]">
                       {course.image_url ? (
                         <Image
@@ -396,8 +398,8 @@ export default async function HomePage() {
                       </div>
                     </CardContent>
                   </Card>
-                </Reveal>
-              ))}
+                ))}
+              </SplideCarousel>
             </div>
           ) : (
             <div className="mt-10 rounded-2xl border border-dashed bg-card p-10 text-center">
@@ -608,10 +610,10 @@ export default async function HomePage() {
                 }
               />
             </Reveal>
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-              {faculty.map((f, i) => (
-                <Reveal key={f.id} delay={i * 50}>
-                  <Card className="h-full overflow-hidden pt-0 text-center transition hover:shadow-lg">
+            <div className="mt-10">
+              <SplideCarousel perPage={4} label="Faculty members">
+                {faculty.map((f) => (
+                  <Card key={f.id} className="h-full overflow-hidden pt-0 text-center transition hover:shadow-lg">
                     <div className="relative aspect-square bg-muted">
                       {f.photo_url ? (
                         <Image src={f.photo_url} alt={f.name} fill className="object-cover" />
@@ -629,8 +631,8 @@ export default async function HomePage() {
                       </p>
                     </CardContent>
                   </Card>
-                </Reveal>
-              ))}
+                ))}
+              </SplideCarousel>
             </div>
           </div>
         </section>

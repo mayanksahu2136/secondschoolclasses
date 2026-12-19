@@ -74,7 +74,18 @@ async function main() {
       console.log('Applying db/migrate_v3.sql...');
       const migrateV3Sql = fs.readFileSync(path.join(rootDir, 'db', 'migrate_v3.sql'), 'utf8');
       await client.query(migrateV3Sql);
-      console.log('Migrations v2 & v3 applied successfully.');
+      console.log('Applying db/migrate_v4.sql...');
+      const migrateV4Sql = fs.readFileSync(path.join(rootDir, 'db', 'migrate_v4.sql'), 'utf8');
+      await client.query(migrateV4Sql);
+      console.log('Migrations v2, v3 & v4 applied successfully.');
+      return;
+    }
+
+    if (mode === 'migrate:v4') {
+      console.log('Applying db/migrate_v4.sql...');
+      const migrateV4Sql = fs.readFileSync(path.join(rootDir, 'db', 'migrate_v4.sql'), 'utf8');
+      await client.query(migrateV4Sql);
+      console.log('Migration v4 applied successfully.');
       return;
     }
 

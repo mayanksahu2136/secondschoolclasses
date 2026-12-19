@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { query } from '@/lib/db';
 import {
   getAttemptByToken,
   getQuestionsWithAnswers,
@@ -35,6 +36,16 @@ export async function POST(req: NextRequest) {
       return jsonResponse({ error: 'Your test window has expired.' }, 410);
     }
 
+    const testMetaRes = await query(
+      `SELECT passing_marks, show_answer_key, show_leaderboard, is_closed FROM tests WHERE id = $1`,
+      [attempt.test_id]
+    );
+    const testMeta = testMetaRes.rows[0] || {};
+    const showKeyMode = testMeta.show_answer_key || 'after_submit';
+    const answerKeyReleased =
+      showKeyMode === 'after_submit' || (showKeyMode === 'after_close' && Boolean(testMeta.is_closed));
+    const showLeaderboard = testMeta.show_leaderboard !== false;
+
     const questions = await getQuestionsWithAnswers(attempt.test_id);
     if (!questions || questions.length === 0) {
       return jsonResponse({ error: 'Could not evaluate the test' }, 500);
@@ -68,8 +79,8 @@ export async function POST(req: NextRequest) {
     const resultAnswers: {
       question_id: string;
       chosen_option: number | null;
-      is_correct: boolean;
-      correct_option: number;
+      is_correct: boolean | null;
+      correct_option: number | null;
       explanation: string;
     }[] = [];
 
@@ -83,9 +94,9 @@ export async function POST(req: NextRequest) {
         resultAnswers.push({
           question_id: q.id,
           chosen_option: null,
-          is_correct: false,
-          correct_option: q.correct_option,
-          explanation: q.explanation || '',
+          is_correct: answerKeyReleased ? false : null,
+          correct_option: answerKeyReleased ? q.correct_option : null,
+          explanation: answerKeyReleased ? q.explanation || '' : '',
         });
         continue;
       }
@@ -103,9 +114,9 @@ export async function POST(req: NextRequest) {
       resultAnswers.push({
         question_id: q.id,
         chosen_option: chosen,
-        is_correct: isCorrect,
-        correct_option: q.correct_option,
-        explanation: q.explanation || '',
+        is_correct: answerKeyReleased ? isCorrect : null,
+        correct_option: answerKeyReleased ? q.correct_option : null,
+        explanation: answerKeyReleased ? q.explanation || '' : '',
       });
     }
 
@@ -123,8 +134,45 @@ export async function POST(req: NextRequest) {
       percentage
     );
 
+    const startedMs = new Date(attempt.started_at).getTime();
+    const submittedMs = new Date(finalized.submitted_at || Date.now()).getTime();
+    const timeTakenSeconds = Math.max(1, Math.round((submittedMs - startedMs) / 1000));
+
+    let rank: number | null = null;
+    let totalParticipants: number | null = null;
+    let leaderboard: { student_name: string; score: number; percentage: number }[] = [];
+
+    if (showLeaderboard) {
+      const lbRes = await query(
+        `SELECT id, student_name, COALESCE(score, 0)::float AS score, COALESCE(percentage, 0)::float AS percentage
+         FROM test_attempts
+         WHERE test_id = $1 AND status = 'submitted'
+         ORDER BY score DESC, submitted_at ASC
+         LIMIT 50`,
+        [attempt.test_id]
+      );
+      totalParticipants = lbRes.rows.length;
+      const idx = lbRes.rows.findIndex((r: any) => r.id === attempt.id);
+      rank = idx >= 0 ? idx + 1 : null;
+      leaderboard = lbRes.rows.slice(0, 10).map((r: any) => ({
+        student_name: r.student_name,
+        score: r.score,
+        percentage: r.percentage,
+      }));
+    }
+
     return jsonResponse({
-      attempt: finalized,
+      attempt: {
+        ...finalized,
+        time_taken_seconds: timeTakenSeconds,
+        passing_marks: Number(testMeta.passing_marks) || 0,
+        passed: Number(testMeta.passing_marks || 0) > 0 ? score >= Number(testMeta.passing_marks) : null,
+        rank,
+        total_participants: totalParticipants,
+      },
+      answer_key_released: answerKeyReleased,
+      show_answer_key: showKeyMode,
+      leaderboard,
       answers: resultAnswers,
     });
   } catch (err) {

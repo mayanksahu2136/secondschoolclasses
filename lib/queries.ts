@@ -156,6 +156,7 @@ export async function getTestById(testId: string) {
      LEFT JOIN test_series s ON t.series_id = s.id
      WHERE t.id = $1
        AND t.published = true
+       AND COALESCE(t.is_closed, false) = false
        AND (t.series_id IS NULL OR s.published = true)
        AND (t.available_from IS NULL OR t.available_from <= NOW())
        AND (t.available_until IS NULL OR t.available_until >= NOW())`,
@@ -167,7 +168,7 @@ export async function getTestById(testId: string) {
 export async function getQuestionsForTest(testId: string) {
   if (!UUID_RE.test(testId)) return [];
   const { rows } = await query(
-    `SELECT id, question_text, option_a, option_b, option_c, option_d, marks
+    `SELECT id, question_text, option_a, option_b, option_c, option_d, marks, negative_marks, image_url
      FROM questions
      WHERE test_id = $1
      ORDER BY sort_order ASC, created_at ASC`,
@@ -178,7 +179,7 @@ export async function getQuestionsForTest(testId: string) {
 
 export async function getQuestionsWithAnswers(testId: string) {
   const { rows } = await query(
-    `SELECT id, correct_option, marks, negative_marks, explanation
+    `SELECT id, question_text, option_a, option_b, option_c, option_d, correct_option, marks, negative_marks, explanation, image_url
      FROM questions
      WHERE test_id = $1
      ORDER BY sort_order ASC, created_at ASC`,
@@ -527,13 +528,14 @@ const TABLE_META: Record<string, TableMeta> = {
       'id', 'series_id', 'title', 'description', 'class_label', 'subject',
       'duration_minutes', 'total_marks', 'passing_marks', 'sort_order',
       'available_from', 'available_until', 'instructions', 'published',
-      'created_at', 'updated_at',
+      'assigned_batch_ids', 'show_answer_key', 'show_leaderboard', 'is_closed',
+      'negative_marking_note', 'created_at', 'updated_at',
     ]),
     intColumns: new Set(['duration_minutes', 'sort_order']),
     numColumns: new Set(['total_marks', 'passing_marks']),
     nullableUuidColumns: new Set(['series_id']),
     nullableTimestampColumns: new Set(['available_from', 'available_until']),
-    arrayColumns: new Set(),
+    arrayColumns: new Set(['assigned_batch_ids']),
   },
   questions: {
     pk: 'id',
@@ -541,7 +543,7 @@ const TABLE_META: Record<string, TableMeta> = {
     columns: new Set([
       'id', 'test_id', 'question_text', 'option_a', 'option_b', 'option_c',
       'option_d', 'correct_option', 'marks', 'negative_marks', 'explanation',
-      'sort_order', 'created_at',
+      'image_url', 'subject', 'topic', 'sort_order', 'created_at',
     ]),
     intColumns: new Set(['correct_option', 'sort_order']),
     numColumns: new Set(['marks', 'negative_marks']),

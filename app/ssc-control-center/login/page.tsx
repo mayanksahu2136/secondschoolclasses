@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, Loader2, ShieldCheck } from 'lucide-react';
+import { Lock, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -51,14 +51,14 @@ export default function StaffControlLoginPage() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         clearAdminToken();
-        setError(json?.error || 'Invalid credentials');
+        setError(json?.error || 'Invalid email or password.');
         return;
       }
       if (json.token) setAdminToken(json.token);
       router.replace(json.role === 'superadmin' ? '/ssc-control-center' : '/teacher/dashboard');
       router.refresh();
     } catch {
-      setError('Network error. Please try again.');
+      setError('Network error. Try again.');
     } finally {
       setLoading(false);
     }
@@ -74,29 +74,22 @@ export default function StaffControlLoginPage() {
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-primary p-4">
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center text-center">
           <Logo light />
-          <span className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1 text-xs font-bold text-amber-300">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Authorized Staff &amp; Administration Only
-          </span>
-          <h1 className="mt-3 text-2xl font-extrabold text-white">SSC Control Center</h1>
-          <p className="mt-1 text-xs text-slate-400">
-            Superadmin and faculty accounts are automatically routed to their permitted console.
-          </p>
+          <h1 className="mt-5 text-2xl font-extrabold text-white">Staff Sign In</h1>
         </div>
 
         <Card className="border-white/10 shadow-2xl">
-          <CardContent className="p-6 sm:p-7">
+          <CardContent className="p-6">
             {error && (
-              <div role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+              <div role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive">
                 {error}
               </div>
             )}
             <form onSubmit={onSubmit} className="space-y-4">
               <div>
-                <Label htmlFor="staff-email">Staff Email</Label>
+                <Label htmlFor="staff-email">Email</Label>
                 <Input
                   id="staff-email"
                   type="email"
@@ -105,7 +98,6 @@ export default function StaffControlLoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   className="mt-1.5"
-                  placeholder="name@secondschoolclasses.com"
                 />
               </div>
               <div>
@@ -122,7 +114,7 @@ export default function StaffControlLoginPage() {
               </div>
               <Button type="submit" className="w-full" size="lg" disabled={loading}>
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
-                Sign In to Console
+                Sign In
               </Button>
             </form>
           </CardContent>

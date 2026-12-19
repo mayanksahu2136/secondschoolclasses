@@ -143,7 +143,7 @@ export function LoginForm() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
-          <Input id="email" type="email" placeholder="you@example.com" {...register('email')} />
+          <Input id="email" type="email" placeholder="student@secondschoolclasses.com" {...register('email')} />
           {errors.email && <p className="text-xs font-medium text-destructive">{errors.email.message}</p>}
         </div>
         <div className="space-y-1.5">
@@ -227,7 +227,7 @@ export function RegisterForm() {
         </div>
         <div className="space-y-1.5">
           <Label htmlFor="reg-email">Email</Label>
-          <Input id="reg-email" type="email" placeholder="you@example.com" {...register('email')} />
+          <Input id="reg-email" type="email" placeholder="student@secondschoolclasses.com" {...register('email')} />
           {errors.email && <p className="text-xs font-medium text-destructive">{errors.email.message}</p>}
         </div>
         <div className="space-y-1.5">
@@ -298,7 +298,7 @@ export function ForgotPasswordForm() {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-1.5">
             <Label htmlFor="fp-email">Email</Label>
-            <Input id="fp-email" type="email" placeholder="you@example.com" {...register('email')} />
+            <Input id="fp-email" type="email" placeholder="student@secondschoolclasses.com" {...register('email')} />
             {errors.email && <p className="text-xs font-medium text-destructive">{errors.email.message}</p>}
           </div>
           {serverError && (
