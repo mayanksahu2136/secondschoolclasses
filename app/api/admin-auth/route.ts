@@ -49,7 +49,14 @@ export async function POST(req: NextRequest) {
         clearSessionCookie(res, ADMIN_COOKIE, req);
         return res;
       }
-      return jsonResponse({ ok: true, authenticated: true, email: session.email });
+      return jsonResponse({
+        ok: true,
+        authenticated: true,
+        email: session.email,
+        full_name: session.full_name,
+        role: session.role,
+        permissions: session.permissions,
+      });
     }
 
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
@@ -71,6 +78,9 @@ export async function POST(req: NextRequest) {
       token: result.token,
       expires_at: result.expires_at,
       email: result.email,
+      full_name: result.full_name,
+      role: result.role,
+      permissions: result.permissions,
     });
     setSessionCookie(res, req, ADMIN_COOKIE, result.token, 12 * 60 * 60);
     return res;

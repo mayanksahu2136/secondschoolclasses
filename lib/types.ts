@@ -227,6 +227,13 @@ export interface StudentProfile {
   phone: string;
   class_label: string;
   status: 'active' | 'inactive';
+  guardian_name?: string;
+  guardian_phone?: string;
+  roll_number?: string;
+  batch_id?: string | null;
+  approval_status?: 'pending' | 'approved' | 'rejected';
+  address?: string;
+  dob?: string | null;
   notes?: string;
   created_at?: string;
 }
@@ -235,6 +242,7 @@ export interface StudentEnrollment {
   id: string;
   student_id: string;
   course_id: string;
+  batch_id?: string | null;
   status: 'active' | 'completed' | 'paused';
   notes: string;
   enrolled_at: string;
@@ -253,4 +261,62 @@ export interface AuditLog {
   record_id: string | null;
   details: Record<string, unknown> | null;
   created_at: string;
+}
+
+export interface HeroSlide {
+  id: string;
+  title: string;
+  subtitle: string;
+  badge_text: string;
+  cta_primary_label: string;
+  cta_primary_href: string;
+  cta_secondary_label: string;
+  cta_secondary_href: string;
+  image_url: string;
+  sort_order: number;
+  is_active: boolean;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface Batch {
+  id: string;
+  course_id: string | null;
+  course_title?: string;
+  course_slug?: string;
+  name: string;
+  code: string;
+  class_label: string;
+  mode: 'online' | 'offline' | 'hybrid';
+  start_date: string | null;
+  schedule_text: string;
+  capacity: number;
+  teacher_id: string | null;
+  teacher_name?: string;
+  is_upcoming: boolean;
+  status: 'active' | 'upcoming' | 'completed' | 'archived';
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface StaffMember {
+  id: string;
+  email: string;
+  full_name: string;
+  role: 'superadmin' | 'teacher' | 'staff';
+  permissions: string[];
+  is_active: boolean;
+  phone: string;
+  assigned_subjects: string[];
+  batch_ids: string[];
+  last_login_at: string | null;
+  created_at: string;
+}
+
+export interface ParentProfile {
+  id: string;
+  full_name: string;
+  phone: string;
+  email: string;
+  status: 'active' | 'inactive';
 }

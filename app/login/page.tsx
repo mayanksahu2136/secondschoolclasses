@@ -1,12 +1,12 @@
 import type { Metadata } from 'next';
-import { LoginForm } from '@/components/student/auth-forms';
+import { OtpLoginForm } from '@/components/site/otp-login-form';
 
 export const metadata: Metadata = {
-  title: 'Student Login',
-  description: 'Sign in to the Second School Classes student portal.',
+  title: 'Student Login — Second School Classes',
+  description: 'Sign in to the Second School Classes Student Portal using your registered mobile number and OTP.',
   alternates: { canonical: '/login' },
 };
 
-export default function LoginPage() {
-  return <LoginForm />;
+export default function StudentLoginPage() {
+  return <OtpLoginForm portal="student" />;
 }

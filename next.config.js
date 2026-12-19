@@ -12,6 +12,12 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: '/(ssc-control-center|teacher|parent|student)(.*)',
+        headers: [
+          { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+        ],
+      },
+      {
         source: '/(.*)',
         headers: [
           { key: 'X-Content-Type-Options', value: 'nosniff' },

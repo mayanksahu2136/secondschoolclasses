@@ -17,6 +17,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/privacy-policy',
     '/terms',
     '/login',
+    '/parent/login',
     '/register',
   ];
   return routes.map((r) => ({

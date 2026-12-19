@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { Loader2, Search, Download, StickyNote, Trash2 } from 'lucide-react';
+import { Loader2, Search, Download, StickyNote, Trash2, UserCheck } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +15,7 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
 import { adminCrud } from '@/lib/admin-crud';
+import { getAdminToken } from '@/lib/admin-auth';
 import { toast } from 'sonner';
 
 const STATUSES = ['New', 'Contacted', 'Follow-up', 'Converted', 'Closed'] as const;
@@ -81,6 +82,28 @@ export default function AdminEnquiriesPage() {
       toast.error(err instanceof Error ? err.message : 'Save failed');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const approveAsStudent = async (e: any) => {
+    if (!window.confirm(`Approve "${e.student_name}" as an active OTP student? Their mobile and guardian number will be linked.`)) return;
+    try {
+      const token = getAdminToken();
+      const res = await fetch('/api/staff', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        credentials: 'same-origin',
+        body: JSON.stringify({ enquiry_id: e.id, action: 'approve-enquiry' }),
+      });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(j?.error || 'Approval failed');
+      toast.success(`Student account activated for ${e.student_name}`);
+      setEnquiries((prev) => prev.map((row) => (row.id === e.id ? { ...row, status: 'Converted' } : row)));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Approval failed');
     }
   };
 
@@ -180,6 +203,16 @@ export default function AdminEnquiriesPage() {
                         {STATUSES.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                       </SelectContent>
                     </Select>
+                    {e.status !== 'Converted' && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="font-bold text-success border-success/40"
+                        onClick={() => approveAsStudent(e)}
+                      >
+                        <UserCheck className="h-4 w-4" /> Approve
+                      </Button>
+                    )}
                     <Button
                       variant="outline" size="sm" className="font-bold"
                       onClick={() => { setSelected(e); setNotes(e.internal_notes || ''); }}

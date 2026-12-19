@@ -5,8 +5,10 @@ import { ResourceManager, type FieldDef } from '@/components/admin/resource-mana
 const FIELDS: FieldDef[] = [
   { key: 'student_name', label: 'Student Name', type: 'text', required: true },
   { key: 'exam_name', label: 'Examination', type: 'text' },
+  { key: 'score_label', label: 'Score / Rank Badge (e.g. 98.4%)', type: 'text' },
   { key: 'class_label', label: 'Class', type: 'text' },
   { key: 'session_label', label: 'Session', type: 'text' },
+  { key: 'is_topper', label: 'Feature as Topper', type: 'boolean' },
   { key: 'details', label: 'Achievement Details', type: 'textarea', hideInTable: true },
   { key: 'highlights', label: 'Highlights', type: 'list', hideInTable: true },
   { key: 'photo_url', label: 'Photo URL', type: 'url', hideInTable: true },

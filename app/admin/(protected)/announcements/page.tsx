@@ -5,6 +5,8 @@ import { ResourceManager, type FieldDef } from '@/components/admin/resource-mana
 const FIELDS: FieldDef[] = [
   { key: 'title', label: 'Title', type: 'text', required: true },
   { key: 'body', label: 'Announcement', type: 'textarea', hideInTable: true },
+  { key: 'audience', label: 'Audience', type: 'select', options: ['all', 'students', 'parents', 'teachers'] },
+  { key: 'is_pinned', label: 'Pin at Top', type: 'boolean' },
   { key: 'published', label: 'Published', type: 'boolean' },
 ];
 

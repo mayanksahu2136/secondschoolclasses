@@ -37,6 +37,8 @@ const FOLDER_BY_TABLE: Record<string, string> = {
   ebooks: 'ebooks',
   achievements: 'achievements',
   testimonials: 'testimonials',
+  hero_slides: 'slider',
+  assignments: 'assignments',
 };
 
 /**

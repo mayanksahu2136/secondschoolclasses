@@ -3,6 +3,7 @@ import { ApiError } from '@/lib/queries';
 
 export const ADMIN_COOKIE = 'ssc_admin_session';
 export const STUDENT_COOKIE = 'ssc_student_session';
+export const PARENT_COOKIE = 'ssc_parent_session';
 
 export const corsHeaders = {
   'X-Content-Type-Options': 'nosniff',
@@ -34,6 +35,13 @@ export function getStudentTokenFromReq(req: NextRequest, bodyToken?: unknown): s
   if (bearer) return bearer;
   if (typeof bodyToken === 'string' && bodyToken.trim()) return bodyToken.trim();
   return req.cookies.get(STUDENT_COOKIE)?.value || '';
+}
+
+export function getParentTokenFromReq(req: NextRequest, bodyToken?: unknown): string {
+  const bearer = getBearerToken(req);
+  if (bearer) return bearer;
+  if (typeof bodyToken === 'string' && bodyToken.trim()) return bodyToken.trim();
+  return req.cookies.get(PARENT_COOKIE)?.value || '';
 }
 
 function isHttpsRequest(req?: NextRequest): boolean {

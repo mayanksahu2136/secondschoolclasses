@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { verifyAdminSession, writeAuditLog } from '@/lib/queries';
 import { getAdminTokenFromReq, handleApiError, jsonResponse, optionsResponse } from '@/lib/http';
 import { saveUploadedObject } from '@/lib/storage';
+import { hasPermission } from '@/lib/rbac';
 
 const ALLOWED_FOLDERS = new Set([
   'courses',
@@ -12,9 +13,25 @@ const ALLOWED_FOLDERS = new Set([
   'ebooks',
   'achievements',
   'testimonials',
+  'slider',
+  'assignments',
   'site',
   'general',
 ]);
+
+const FOLDER_PERMISSION: Record<string, string> = {
+  papers: 'papers',
+  materials: 'materials',
+  ebooks: 'ebooks',
+  assignments: 'assignments',
+  slider: 'cms',
+  courses: 'cms',
+  faculty: 'cms',
+  achievements: 'cms',
+  testimonials: 'cms',
+  site: 'cms',
+  general: 'materials',
+};
 
 const ALLOWED_TYPES: Record<string, { ext: string; maxBytes: number }> = {
   'application/pdf': { ext: '.pdf', maxBytes: 20 * 1024 * 1024 },
@@ -39,6 +56,10 @@ export async function POST(req: NextRequest) {
     const file = formData.get('file');
     const rawFolder = String(formData.get('folder') || 'general').toLowerCase();
     const folder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : 'general';
+    const requiredPerm = FOLDER_PERMISSION[folder] || 'cms';
+    if (session.role !== 'superadmin' && !hasPermission(session, requiredPerm) && !hasPermission(session, 'cms')) {
+      return jsonResponse({ error: 'Permission denied for uploading to this folder.' }, 403);
+    }
 
     if (!(file instanceof File)) {
       return jsonResponse({ error: 'No file provided' }, 400);

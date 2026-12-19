@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, UserCircle, ChevronDown } from 'lucide-react';
+import { Menu, X, UserCircle, Users, ChevronDown } from 'lucide-react';
 import { Logo } from '@/components/site/logo';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,6 +37,7 @@ const RESOURCE_LINKS = [
   { label: 'Previous Year Papers', href: '/previous-year-papers' },
   { label: 'Study Material', href: '/study-material' },
   { label: 'Ebooks', href: '/ebooks' },
+  { label: 'Admission Application', href: '/register' },
 ];
 
 export function Navbar() {
@@ -73,36 +74,71 @@ export function Navbar() {
     <header
       className={cn(
         'sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur-md transition-shadow',
-        scrolled ? 'shadow-[0_1px_12px_rgba(20,43,74,0.08)]' : 'border-border/70'
+        scrolled ? 'shadow-[0_4px_24px_rgba(15,23,42,0.08)] border-border' : 'border-border/60'
       )}
     >
-      <div className="container-wide flex h-16 items-center justify-between gap-2 lg:h-[70px]">
+      <div className="container-wide flex h-16 items-center justify-between gap-2 lg:h-[72px]">
         <Link href="/" aria-label="Second School Classes home" className="shrink-0">
           <Logo />
         </Link>
 
-        {/* Full 8-item single-row desktop nav at xl (1280px+) */}
+        {/* Full single-row desktop nav */}
         <nav className="hidden items-center gap-0.5 xl:flex" aria-label="Primary">
-          {NAV.map((item) => {
-            const active = isActive(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
+          {COMPACT_MAIN.slice(0, 3).map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'whitespace-nowrap rounded-lg px-3 py-2 text-[13.5px] font-semibold transition-colors',
+                isActive(item.href)
+                  ? 'bg-primary/8 text-primary'
+                  : 'text-foreground/75 hover:bg-muted hover:text-foreground'
+              )}
+            >
+              {item.label}
+            </Link>
+          ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
                 className={cn(
-                  'whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-semibold transition-colors',
-                  active
+                  'inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 text-[13.5px] font-semibold transition-colors',
+                  isResourceActive
                     ? 'bg-primary/8 text-primary'
                     : 'text-foreground/75 hover:bg-muted hover:text-foreground'
                 )}
               >
-                {item.label}
-              </Link>
-            );
-          })}
+                Resources <ChevronDown className="h-3.5 w-3.5" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56">
+              {RESOURCE_LINKS.map((r) => (
+                <DropdownMenuItem key={r.href} asChild>
+                  <Link href={r.href} className="w-full cursor-pointer font-semibold">
+                    {r.label}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {COMPACT_MAIN.slice(3).map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={cn(
+                'whitespace-nowrap rounded-lg px-3 py-2 text-[13.5px] font-semibold transition-colors',
+                isActive(item.href)
+                  ? 'bg-primary/8 text-primary'
+                  : 'text-foreground/75 hover:bg-muted hover:text-foreground'
+              )}
+            >
+              {item.label}
+            </Link>
+          ))}
         </nav>
 
-        {/* Compact single-row laptop nav at lg (1024px - 1279px) */}
+        {/* Compact laptop nav */}
         <nav className="hidden items-center gap-0.5 lg:flex xl:hidden" aria-label="Primary compact">
           {COMPACT_MAIN.slice(0, 3).map((item) => (
             <Link
@@ -158,11 +194,18 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <Link href={studentAuthed ? '/student/dashboard' : '/login'} className="hidden sm:inline-flex">
-            <Button variant="ghost" size="sm" className="text-foreground/80">
+        {/* Right actions: Student Login + Parent Login + Enquire (ZERO admin links) */}
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <Link href={studentAuthed ? '/student/dashboard' : '/login'} className="hidden md:inline-flex">
+            <Button variant="ghost" size="sm" className="text-foreground/85">
               <UserCircle className="h-4 w-4" />
               {studentAuthed ? 'Student Portal' : 'Student Login'}
+            </Button>
+          </Link>
+          <Link href="/parent/login" className="hidden sm:inline-flex">
+            <Button variant="outline" size="sm">
+              <Users className="h-4 w-4" />
+              Parent Login
             </Button>
           </Link>
           <Link href="/contact?enquiry=true" className="hidden sm:inline-flex">
@@ -200,14 +243,20 @@ export function Navbar() {
                 {item.label}
               </Link>
             ))}
-            <div className="mt-3 flex flex-col gap-2 border-t pt-4 sm:flex-row">
-              <Link href={studentAuthed ? '/student/dashboard' : '/login'} className="flex-1" onClick={() => setOpen(false)}>
+            <div className="mt-3 grid gap-2 border-t pt-4 sm:grid-cols-3">
+              <Link href={studentAuthed ? '/student/dashboard' : '/login'} onClick={() => setOpen(false)}>
                 <Button variant="outline" className="w-full">
                   <UserCircle className="h-4 w-4" />
                   {studentAuthed ? 'Student Portal' : 'Student Login'}
                 </Button>
               </Link>
-              <Link href="/contact?enquiry=true" className="flex-1" onClick={() => setOpen(false)}>
+              <Link href="/parent/login" onClick={() => setOpen(false)}>
+                <Button variant="outline" className="w-full">
+                  <Users className="h-4 w-4" />
+                  Parent Login
+                </Button>
+              </Link>
+              <Link href="/contact?enquiry=true" onClick={() => setOpen(false)}>
                 <Button className="w-full">Enquire Now</Button>
               </Link>
             </div>

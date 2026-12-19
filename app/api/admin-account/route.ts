@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { adminChangePassword, adminGetEmail } from '@/lib/queries';
+import { adminChangePassword, adminGetEmail, verifyAdminSession, writeAuditLog } from '@/lib/queries';
 import { getAdminTokenFromReq, handleApiError, jsonResponse, optionsResponse } from '@/lib/http';
 
 export async function OPTIONS() {
@@ -17,7 +17,17 @@ export async function POST(req: NextRequest) {
       if (typeof newPassword !== 'string' || newPassword.length < 8) {
         return jsonResponse({ error: 'New password must be at least 8 characters' }, 400);
       }
+      const session = await verifyAdminSession(token);
+      if (!session) return jsonResponse({ error: 'Session expired' }, 401);
       await adminChangePassword(token, currentPassword || '', newPassword);
+      await writeAuditLog({
+        admin_id: session.admin_id,
+        admin_email: session.email,
+        action: 'update',
+        table_name: 'admin_credentials',
+        record_id: session.admin_id,
+        details: { action: 'self-change-password' },
+      }).catch(() => {});
       return jsonResponse({ ok: true });
     }
 

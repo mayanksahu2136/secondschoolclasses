@@ -15,6 +15,7 @@ import {
   LogOut,
   Menu,
   X,
+  CalendarClock,
 } from 'lucide-react';
 import {
   getStudentToken,
@@ -27,6 +28,7 @@ import { cn } from '@/lib/utils';
 
 const LINKS = [
   { href: '/student/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/student/dashboard/academics', label: 'Timetable, Attendance & Doubts', icon: CalendarClock },
   { href: '/student/dashboard/classes', label: 'My Classes', icon: BookOpen },
   { href: '/student/dashboard/my-tests', label: 'My Tests & Results', icon: ClipboardCheck },
   { href: '/student/dashboard/papers', label: 'PYQ Papers', icon: FolderOpen },

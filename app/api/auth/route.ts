@@ -1,6 +1,5 @@
 import { NextRequest } from 'next/server';
 import {
-  studentRegister,
   studentLogin,
   studentLogout,
   verifyStudentSession,
@@ -67,17 +66,25 @@ export async function POST(req: NextRequest) {
     const token = getStudentTokenFromReq(req, body?.token);
 
     if (action === 'register') {
-      if (!email || !password || !fullName || String(fullName).trim().length < 2) {
-        return jsonResponse({ error: 'Full name, email and password are required' }, 400);
-      }
-      if (String(password).length < 6) {
-        return jsonResponse({ error: 'Password must be at least 6 characters' }, 400);
-      }
-      await studentRegister(email, password, fullName, phone || '', classLabel || '');
-      return jsonResponse({ ok: true });
+      return jsonResponse(
+        {
+          error:
+            'Public self-registration is disabled. Student accounts are approved by Second School Classes administration — please submit an Admission Application at /register.',
+        },
+        403
+      );
     }
 
     if (action === 'login') {
+      if (process.env.ALLOW_LEGACY_STUDENT_PASSWORD_LOGIN !== 'true') {
+        return jsonResponse(
+          {
+            error:
+              'Student login now uses registered mobile number OTP verification. Please use the OTP login form.',
+          },
+          403
+        );
+      }
       if (!email || !password) return jsonResponse({ error: 'Email and password are required' }, 400);
       const ip = getClientIp(req);
       if (isLoginRateLimited(`${String(email).trim().toLowerCase()}:${ip}`)) {

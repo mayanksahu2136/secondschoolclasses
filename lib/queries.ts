@@ -381,9 +381,9 @@ const TABLE_META: Record<string, TableMeta> = {
     defaultOrder: 'sort_order',
     columns: new Set([
       'id', 'student_name', 'class_label', 'quote', 'photo_url',
-      'published', 'sort_order', 'created_at', 'updated_at',
+      'role', 'rating', 'published', 'sort_order', 'created_at', 'updated_at',
     ]),
-    intColumns: new Set(['sort_order']),
+    intColumns: new Set(['sort_order', 'rating']),
     numColumns: new Set(),
     nullableUuidColumns: new Set(),
     nullableTimestampColumns: new Set(),
@@ -394,8 +394,8 @@ const TABLE_META: Record<string, TableMeta> = {
     defaultOrder: 'sort_order',
     columns: new Set([
       'id', 'student_name', 'exam_name', 'class_label', 'session_label',
-      'details', 'highlights', 'photo_url', 'published', 'sort_order',
-      'created_at', 'updated_at',
+      'details', 'highlights', 'photo_url', 'score_label', 'is_topper',
+      'published', 'sort_order', 'created_at', 'updated_at',
     ]),
     intColumns: new Set(['sort_order']),
     numColumns: new Set(),
@@ -406,11 +406,71 @@ const TABLE_META: Record<string, TableMeta> = {
   announcements: {
     pk: 'id',
     defaultOrder: 'created_at',
-    columns: new Set(['id', 'title', 'body', 'published', 'created_at', 'updated_at']),
+    columns: new Set([
+      'id', 'title', 'body', 'audience', 'is_pinned', 'published',
+      'created_at', 'updated_at',
+    ]),
     intColumns: new Set(),
     numColumns: new Set(),
     nullableUuidColumns: new Set(),
     nullableTimestampColumns: new Set(),
+    arrayColumns: new Set(),
+  },
+  hero_slides: {
+    pk: 'id',
+    defaultOrder: 'sort_order',
+    columns: new Set([
+      'id', 'title', 'subtitle', 'badge_text',
+      'cta_primary_label', 'cta_primary_href',
+      'cta_secondary_label', 'cta_secondary_href',
+      'image_url', 'sort_order', 'is_active',
+      'created_at', 'updated_at',
+    ]),
+    intColumns: new Set(['sort_order']),
+    numColumns: new Set(),
+    nullableUuidColumns: new Set(),
+    nullableTimestampColumns: new Set(),
+    arrayColumns: new Set(),
+  },
+  batches: {
+    pk: 'id',
+    defaultOrder: 'created_at',
+    columns: new Set([
+      'id', 'course_id', 'name', 'code', 'class_label', 'mode',
+      'start_date', 'schedule_text', 'capacity', 'teacher_id',
+      'is_upcoming', 'status', 'created_at', 'updated_at',
+    ]),
+    intColumns: new Set(['capacity']),
+    numColumns: new Set(),
+    nullableUuidColumns: new Set(['course_id', 'teacher_id']),
+    nullableTimestampColumns: new Set(['start_date']),
+    arrayColumns: new Set(),
+  },
+  timetable_entries: {
+    pk: 'id',
+    defaultOrder: 'day_of_week',
+    columns: new Set([
+      'id', 'batch_id', 'subject', 'teacher_id', 'day_of_week',
+      'start_time', 'end_time', 'room_or_link', 'mode', 'created_at',
+    ]),
+    intColumns: new Set(),
+    numColumns: new Set(),
+    nullableUuidColumns: new Set(['teacher_id']),
+    nullableTimestampColumns: new Set(),
+    arrayColumns: new Set(),
+  },
+  assignments: {
+    pk: 'id',
+    defaultOrder: 'created_at',
+    columns: new Set([
+      'id', 'batch_id', 'subject', 'title', 'description',
+      'attachment_url', 'due_date', 'max_marks', 'created_by',
+      'published', 'created_at', 'updated_at',
+    ]),
+    intColumns: new Set(),
+    numColumns: new Set(['max_marks']),
+    nullableUuidColumns: new Set(['batch_id', 'created_by']),
+    nullableTimestampColumns: new Set(['due_date']),
     arrayColumns: new Set(),
   },
   faqs: {
@@ -730,7 +790,11 @@ export async function adminDelete(table: string, id: string) {
 
 export async function verifyAdminSession(token: string) {
   const { rows } = await query(
-    `SELECT s.id, s.admin_id, s.expires_at, c.email
+    `SELECT s.id, s.admin_id, s.expires_at, c.email,
+            COALESCE(c.full_name, 'Administrator') AS full_name,
+            COALESCE(c.role, 'superadmin') AS role,
+            COALESCE(c.permissions, '{}') AS permissions,
+            COALESCE(c.is_active, true) AS is_active
      FROM admin_sessions s
      JOIN admin_credentials c ON s.admin_id = c.id
      WHERE s.token = $1`,
@@ -738,7 +802,7 @@ export async function verifyAdminSession(token: string) {
   );
   if (!rows[0]) return null;
   const session = rows[0];
-  if (new Date(session.expires_at) < new Date()) {
+  if (new Date(session.expires_at) < new Date() || !session.is_active) {
     await query(`DELETE FROM admin_sessions WHERE id = $1`, [session.id]).catch(() => {});
     return null;
   }
@@ -748,12 +812,20 @@ export async function verifyAdminSession(token: string) {
 export async function adminLogin(email: string, password: string) {
   const normalized = email.trim().toLowerCase();
   const { rows } = await query(
-    `SELECT id, email, password_hash FROM admin_credentials WHERE email = $1`,
+    `SELECT id, email, password_hash,
+            COALESCE(full_name, 'Administrator') AS full_name,
+            COALESCE(role, 'superadmin') AS role,
+            COALESCE(permissions, '{}') AS permissions,
+            COALESCE(is_active, true) AS is_active
+     FROM admin_credentials WHERE email = $1`,
     [normalized]
   );
   const admin = rows[0];
   const valid = verifyPasswordHash(password, admin?.password_hash || DUMMY_SCRYPT);
   if (!admin || !valid) return null;
+  if (!admin.is_active) {
+    throw new ApiError(403, 'This staff account has been deactivated. Contact the Superadmin.');
+  }
 
   const token = generateSessionToken();
   const expires = new Date(Date.now() + 12 * 60 * 60 * 1000);
@@ -769,7 +841,14 @@ export async function adminLogin(email: string, password: string) {
     [admin.id]
   );
 
-  return { token, expires_at: expires.toISOString(), email: admin.email };
+  return {
+    token,
+    expires_at: expires.toISOString(),
+    email: admin.email,
+    full_name: admin.full_name,
+    role: admin.role,
+    permissions: admin.permissions,
+  };
 }
 
 export async function adminLogout(token: string) {
@@ -818,13 +897,21 @@ export async function adminListStudents(filters?: { search?: string; status?: st
            s.full_name,
            s.phone,
            s.class_label,
+           s.guardian_name,
+           s.guardian_phone,
+           s.roll_number,
+           s.batch_id,
+           s.approval_status,
+           s.address,
            s.status,
            s.notes,
            s.created_at,
            s.updated_at,
+           b.name AS batch_name,
            (SELECT count(*)::int FROM student_enrollments e WHERE e.student_id = s.id AND e.status = 'active') AS enrollment_count,
            (SELECT count(*)::int FROM test_attempts a WHERE a.student_user_id = s.id OR lower(a.student_name) = lower(s.full_name)) AS attempt_count
     FROM students s
+    LEFT JOIN batches b ON s.batch_id = b.id
   `;
   const params: unknown[] = [];
   const conds: string[] = [];
@@ -835,9 +922,9 @@ export async function adminListStudents(filters?: { search?: string; status?: st
   }
   if (filters?.search?.trim()) {
     const q = `%${filters.search.trim()}%`;
-    params.push(q, q, q, q);
+    params.push(q, q, q, q, q);
     conds.push(
-      `(s.full_name ILIKE $${params.length - 3} OR s.email ILIKE $${params.length - 2} OR s.phone ILIKE $${params.length - 1} OR s.class_label ILIKE $${params.length})`
+      `(s.full_name ILIKE $${params.length - 4} OR s.email ILIKE $${params.length - 3} OR s.phone ILIKE $${params.length - 2} OR s.guardian_phone ILIKE $${params.length - 1} OR s.class_label ILIKE $${params.length})`
     );
   }
   if (conds.length > 0) sql += ` WHERE ${conds.join(' AND ')}`;
@@ -850,7 +937,8 @@ export async function adminListStudents(filters?: { search?: string; status?: st
 export async function adminGetStudentDetails(studentId: string) {
   if (!UUID_RE.test(studentId)) throw new ApiError(400, 'Invalid student id');
   const { rows } = await query(
-    `SELECT id, email, full_name, phone, class_label, status, notes, created_at, updated_at
+    `SELECT id, email, full_name, phone, class_label, guardian_name, guardian_phone,
+            roll_number, batch_id, approval_status, address, status, notes, created_at, updated_at
      FROM students
      WHERE id = $1`,
     [studentId]
@@ -882,30 +970,74 @@ export async function adminGetStudentDetails(studentId: string) {
 
 export async function adminCreateStudent(data: {
   email: string;
-  password: string;
+  password?: string;
   full_name: string;
   phone?: string;
   class_label?: string;
+  guardian_name?: string;
+  guardian_phone?: string;
+  roll_number?: string;
+  batch_id?: string | null;
+  approval_status?: 'pending' | 'approved' | 'rejected';
+  address?: string;
   status?: 'active' | 'inactive';
   notes?: string;
 }) {
   const normalized = data.email.trim().toLowerCase();
-  const hash = hashPassword(data.password);
+  const rawPw = data.password && data.password.length >= 6 ? data.password : crypto.randomBytes(24).toString('hex');
+  const hash = hashPassword(rawPw);
+  const phone = (data.phone || '').replace(/\D/g, '').slice(-10);
+  const guardianPhone = (data.guardian_phone || '').replace(/\D/g, '').slice(-10);
+  const batchId = data.batch_id && UUID_RE.test(data.batch_id) ? data.batch_id : null;
+  const approval = data.approval_status && ['pending', 'approved', 'rejected'].includes(data.approval_status)
+    ? data.approval_status
+    : 'approved';
+
   const { rows } = await query(
-    `INSERT INTO students (email, password_hash, full_name, phone, class_label, status, notes)
-     VALUES ($1, $2, $3, $4, $5, $6, $7)
-     RETURNING id, email, full_name, phone, class_label, status, notes, created_at`,
+    `INSERT INTO students (
+       email, password_hash, full_name, phone, class_label,
+       guardian_name, guardian_phone, roll_number, batch_id, approval_status,
+       address, status, notes
+     )
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+     RETURNING id, email, full_name, phone, class_label, guardian_name, guardian_phone,
+               roll_number, batch_id, approval_status, address, status, notes, created_at`,
     [
       normalized,
       hash,
       data.full_name.trim(),
-      (data.phone || '').trim(),
+      phone,
       (data.class_label || '').trim(),
+      (data.guardian_name || '').trim(),
+      guardianPhone,
+      (data.roll_number || '').trim(),
+      batchId,
+      approval,
+      (data.address || '').trim(),
       data.status === 'inactive' ? 'inactive' : 'active',
       (data.notes || '').trim(),
     ]
   );
-  return rows[0];
+
+  const created = rows[0];
+  if (created && guardianPhone.length === 10) {
+    const parentRes = await query(
+      `INSERT INTO parents (full_name, phone)
+       VALUES ($1, $2)
+       ON CONFLICT (phone) DO UPDATE SET full_name = CASE WHEN parents.full_name = 'Parent / Guardian' AND EXCLUDED.full_name <> '' THEN EXCLUDED.full_name ELSE parents.full_name END
+       RETURNING id`,
+      [(data.guardian_name || '').trim() || 'Parent / Guardian', guardianPhone]
+    );
+    if (parentRes.rows[0]?.id) {
+      await query(
+        `INSERT INTO parent_students (parent_id, student_id, relationship)
+         VALUES ($1, $2, 'Guardian')
+         ON CONFLICT (parent_id, student_id) DO NOTHING`,
+        [parentRes.rows[0].id, created.id]
+      ).catch(() => {});
+    }
+  }
+  return created;
 }
 
 export async function adminUpdateStudent(
@@ -914,6 +1046,12 @@ export async function adminUpdateStudent(
     full_name?: string;
     phone?: string;
     class_label?: string;
+    guardian_name?: string;
+    guardian_phone?: string;
+    roll_number?: string;
+    batch_id?: string | null;
+    approval_status?: 'pending' | 'approved' | 'rejected';
+    address?: string;
     status?: 'active' | 'inactive';
     notes?: string;
   }
@@ -927,12 +1065,39 @@ export async function adminUpdateStudent(
     sets.push(`full_name = $${params.length}`);
   }
   if (typeof data.phone === 'string') {
-    params.push(data.phone.trim());
+    params.push(data.phone.replace(/\D/g, '').slice(-10));
     sets.push(`phone = $${params.length}`);
   }
   if (typeof data.class_label === 'string') {
     params.push(data.class_label.trim());
     sets.push(`class_label = $${params.length}`);
+  }
+  if (typeof data.guardian_name === 'string') {
+    params.push(data.guardian_name.trim());
+    sets.push(`guardian_name = $${params.length}`);
+  }
+  if (typeof data.guardian_phone === 'string') {
+    params.push(data.guardian_phone.replace(/\D/g, '').slice(-10));
+    sets.push(`guardian_phone = $${params.length}`);
+  }
+  if (typeof data.roll_number === 'string') {
+    params.push(data.roll_number.trim());
+    sets.push(`roll_number = $${params.length}`);
+  }
+  if (data.batch_id === null || data.batch_id === '') {
+    params.push(null);
+    sets.push(`batch_id = $${params.length}`);
+  } else if (typeof data.batch_id === 'string' && UUID_RE.test(data.batch_id)) {
+    params.push(data.batch_id);
+    sets.push(`batch_id = $${params.length}`);
+  }
+  if (data.approval_status && ['pending', 'approved', 'rejected'].includes(data.approval_status)) {
+    params.push(data.approval_status);
+    sets.push(`approval_status = $${params.length}`);
+  }
+  if (typeof data.address === 'string') {
+    params.push(data.address.trim());
+    sets.push(`address = $${params.length}`);
   }
   if (data.status === 'active' || data.status === 'inactive') {
     params.push(data.status);
@@ -948,15 +1113,35 @@ export async function adminUpdateStudent(
 
   const { rows } = await query(
     `UPDATE students SET ${sets.join(', ')} WHERE id = $${params.length}
-     RETURNING id, email, full_name, phone, class_label, status, notes, created_at, updated_at`,
+     RETURNING id, email, full_name, phone, class_label, guardian_name, guardian_phone,
+               roll_number, batch_id, approval_status, address, status, notes, created_at, updated_at`,
     params
   );
   if (!rows[0]) throw new ApiError(404, 'Student not found');
 
-  if (data.status === 'inactive') {
+  const updated = rows[0];
+  if (updated.guardian_phone && updated.guardian_phone.length === 10) {
+    const parentRes = await query(
+      `INSERT INTO parents (full_name, phone)
+       VALUES ($1, $2)
+       ON CONFLICT (phone) DO UPDATE SET full_name = CASE WHEN parents.full_name = 'Parent / Guardian' AND EXCLUDED.full_name <> '' THEN EXCLUDED.full_name ELSE parents.full_name END
+       RETURNING id`,
+      [updated.guardian_name || 'Parent / Guardian', updated.guardian_phone]
+    );
+    if (parentRes.rows[0]?.id) {
+      await query(
+        `INSERT INTO parent_students (parent_id, student_id, relationship)
+         VALUES ($1, $2, 'Guardian')
+         ON CONFLICT (parent_id, student_id) DO NOTHING`,
+        [parentRes.rows[0].id, updated.id]
+      ).catch(() => {});
+    }
+  }
+
+  if (data.status === 'inactive' || data.approval_status === 'rejected') {
     await query(`DELETE FROM student_sessions WHERE student_id = $1`, [studentId]).catch(() => {});
   }
-  return rows[0];
+  return updated;
 }
 
 export async function adminResetStudentPassword(studentId: string, newPassword: string) {
@@ -1231,9 +1416,12 @@ export async function studentLogout(token: string) {
 export async function verifyStudentSession(token: string) {
   const { rows } = await query(
     `SELECT s.id, s.email, s.full_name, s.phone, s.class_label, s.status, s.created_at,
+            s.guardian_name, s.guardian_phone, s.roll_number, s.batch_id, s.approval_status, s.address,
+            b.name AS batch_name,
             ss.id AS session_id, ss.expires_at
      FROM student_sessions ss
      JOIN students s ON ss.student_id = s.id
+     LEFT JOIN batches b ON s.batch_id = b.id
      WHERE ss.token = $1`,
     [token]
   );
@@ -1249,6 +1437,13 @@ export async function verifyStudentSession(token: string) {
     full_name: session.full_name,
     phone: session.phone,
     class_label: session.class_label,
+    guardian_name: session.guardian_name || '',
+    guardian_phone: session.guardian_phone || '',
+    roll_number: session.roll_number || '',
+    batch_id: session.batch_id || null,
+    batch_name: session.batch_name || '',
+    approval_status: session.approval_status || 'approved',
+    address: session.address || '',
     status: session.status,
     created_at: session.created_at,
   };
