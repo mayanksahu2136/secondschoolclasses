@@ -14,8 +14,7 @@ const RESOURCES = [
   { label: 'Previous Year Papers', href: '/previous-year-papers' },
   { label: 'Study Material', href: '/study-material' },
   { label: 'Ebooks', href: '/ebooks' },
-  { label: 'Student Login', href: '/login' },
-  { label: 'Parent Login', href: '/parent/login' },
+  { label: 'Login (Student & Parent)', href: '/login' },
 ];
 
 export function Footer({ settings }: { settings: Record<string, string> }) {
@@ -28,18 +27,19 @@ export function Footer({ settings }: { settings: Record<string, string> }) {
       <div className="container-wide grid grid-cols-2 gap-8 py-12 lg:grid-cols-4">
         <div className="col-span-2 lg:col-span-1">
           <Logo light />
-          <p className="mt-3 max-w-xs text-[13px] leading-relaxed text-slate-300/85">
+          <p className="mt-3 max-w-xs text-sm leading-relaxed text-slate-300">
             {settings.footer_about ||
               'Structured academic coaching, expert faculty, online test series, and transparent parent progress tracking for Class 6–12.'}
           </p>
         </div>
 
+        {/* Issue #7: Sentence/title case headings instead of long all-caps */}
         <nav aria-label="Quick links">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Quick Links</h3>
+          <h3 className="text-xs font-bold text-slate-300">Quick Links</h3>
           <ul className="mt-3 space-y-2">
             {QUICK_LINKS.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="text-[13.5px] text-slate-200 transition-colors hover:text-amber-300">
+                <Link href={l.href} className="text-sm text-white transition-colors hover:text-gold">
                   {l.label}
                 </Link>
               </li>
@@ -48,11 +48,11 @@ export function Footer({ settings }: { settings: Record<string, string> }) {
         </nav>
 
         <nav aria-label="Resources and portals">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Resources &amp; Portals</h3>
+          <h3 className="text-xs font-bold text-slate-300">Resources &amp; Portals</h3>
           <ul className="mt-3 space-y-2">
             {RESOURCES.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} className="text-[13.5px] text-slate-200 transition-colors hover:text-amber-300">
+                <Link href={l.href} className="text-sm text-white transition-colors hover:text-gold">
                   {l.label}
                 </Link>
               </li>
@@ -61,20 +61,20 @@ export function Footer({ settings }: { settings: Record<string, string> }) {
         </nav>
 
         <div className="col-span-2 sm:col-span-1">
-          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">Contact</h3>
-          <ul className="mt-3 space-y-2.5 text-[13.5px] text-slate-200">
+          <h3 className="text-xs font-bold text-slate-300">Contact</h3>
+          <ul className="mt-3 space-y-2.5 text-sm text-white">
             <li className="flex items-start gap-2">
-              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-              <a href={`tel:${phone.replace(/\s/g, '')}`} className="hover:text-white">{phone}</a>
+              <Phone className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+              <a href={`tel:${phone.replace(/\s/g, '')}`} className="hover:text-gold">{phone}</a>
             </li>
             <li className="flex items-start gap-2">
-              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-              <a href={`mailto:${email}`} className="break-all hover:text-white">{email}</a>
+              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+              <a href={`mailto:${email}`} className="break-all hover:text-gold">{email}</a>
             </li>
             {address && (
               <li className="flex items-start gap-2">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
-                <span className="line-clamp-2 text-[13px]">{address}</span>
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+                <span className="line-clamp-2 text-sm text-slate-300">{address}</span>
               </li>
             )}
           </ul>
@@ -82,7 +82,7 @@ export function Footer({ settings }: { settings: Record<string, string> }) {
       </div>
 
       <div className="border-t border-white/10">
-        <div className="container-wide flex flex-col items-center justify-between gap-3 py-4 text-xs text-slate-400 sm:flex-row">
+        <div className="container-wide flex flex-col items-center justify-between gap-3 py-4 text-xs text-slate-300 sm:flex-row">
           <p>© {new Date().getFullYear()} Second School Classes. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/privacy-policy" className="hover:text-white">

@@ -227,12 +227,12 @@ export default async function HomePage() {
           transition={{ duration: 0.4 }}
           className="border-b bg-gradient-to-r from-primary via-secondary to-primary py-2 text-white"
         >
-          <div className="container-wide flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs sm:text-[13px]">
+          <div className="container-wide flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-xs sm:text-sm">
             <span className="inline-flex items-center gap-1.5 font-extrabold text-gold">
               <Megaphone className="h-3.5 w-3.5" />
               {announcements[0].title}:
             </span>
-            <span className="text-white/90">{announcements[0].body}</span>
+            <span className="text-white">{announcements[0].body}</span>
           </div>
         </MotionDiv>
       )}
@@ -251,7 +251,7 @@ export default async function HomePage() {
         <div className="container-wide grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
           <Reveal>
             <div className="relative">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-card-elevated ring-1 ring-border">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-card-elevated ring-1 ring-border">
                 <Image
                   src={aboutHomeImage}
                   alt="Students engaged in a classroom lesson at Second School Classes"
@@ -267,7 +267,7 @@ export default async function HomePage() {
                   transition={{ duration: 0.5, delay: 0.3 }}
                   className="flex items-center gap-3 rounded-2xl border bg-card p-4 shadow-card-elevated"
                 >
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gold/15 text-gold">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-gold/15 text-gold">
                     <Sparkles className="h-6 w-6" />
                   </div>
                   <div>
@@ -291,14 +291,14 @@ export default async function HomePage() {
             <div className="mt-6 grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border bg-card p-4">
                 <p className="text-sm font-extrabold text-primary">Our Mission</p>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                   {settings.about_mission ||
                     'Build lasting academic confidence through clarity, discipline, and personal guidance.'}
                 </p>
               </div>
               <div className="rounded-2xl border bg-card p-4">
                 <p className="text-sm font-extrabold text-primary">Our Vision</p>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                   {settings.about_vision ||
                     'Empower every Class 6–12 student to excel in boards and competitive foundations.'}
                 </p>
@@ -362,12 +362,12 @@ export default async function HomePage() {
                     </div>
                     <CardContent className="flex flex-1 flex-col gap-3 pt-5">
                       <h3 className="text-lg font-extrabold text-foreground">{course.title}</h3>
-                      <p className="line-clamp-2 text-[13.5px] leading-relaxed text-muted-foreground">
+                      <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
                         {course.description}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {(course.subjects || []).slice(0, 3).map((s) => (
-                          <Badge key={s} variant="secondary" className="text-[11px] font-semibold">
+                          <Badge key={s} variant="secondary" className="text-xs font-semibold">
                             {s}
                           </Badge>
                         ))}
@@ -492,12 +492,12 @@ export default async function HomePage() {
                 >
                   <Link href={r.href} className="block h-full">
                     <div className="flex h-full flex-col rounded-2xl border border-white/15 bg-white/5 p-6 backdrop-blur-sm transition-all duration-300 hover:-translate-y-1 hover:border-gold/50 hover:bg-white/10 hover:shadow-[0_0_30px_rgba(245,158,11,0.15)]">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gold/15 text-gold">
+                      <div className="flex h-12 w-12 items-center justify-center rounded-lg bg-gold/15 text-gold">
                         <r.icon className="h-6 w-6" />
                       </div>
                       <h3 className="mt-4 text-base font-extrabold">{r.title}</h3>
-                      <p className="mt-2 flex-1 text-[13px] leading-relaxed text-slate-300">{r.text}</p>
-                      <span className="mt-4 inline-flex items-center gap-1.5 text-[13px] font-bold text-gold">
+                      <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-300">{r.text}</p>
+                      <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-bold text-gold">
                         {r.cta} <ArrowRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -569,7 +569,7 @@ export default async function HomePage() {
                     >
                       <Card className="h-full">
                         <CardContent className="flex gap-4 pt-6">
-                          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-muted">
+                          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-muted">
                             {a.photo_url ? (
                               <Image src={a.photo_url} alt={a.student_name || 'Student'} fill className="object-cover" />
                             ) : (
@@ -577,11 +577,11 @@ export default async function HomePage() {
                             )}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-[15px] font-extrabold">{a.student_name}</p>
+                            <p className="text-base font-extrabold">{a.student_name}</p>
                             <p className="text-xs font-semibold text-secondary">
                               {a.exam_name} - {a.class_label} ({a.session_label})
                             </p>
-                            <p className="mt-1 text-[13px] text-muted-foreground">{a.details}</p>
+                            <p className="mt-1 text-sm text-muted-foreground">{a.details}</p>
                           </div>
                         </CardContent>
                       </Card>
@@ -660,7 +660,7 @@ export default async function HomePage() {
             </Reveal>
             <Reveal delay={100}>
               <div className="mt-8">
-                <h3 className="mb-4 text-center text-sm font-extrabold uppercase tracking-wider text-secondary">
+                <h3 className="mb-4 text-center text-sm font-extrabold text-secondary">
                   Student Voices
                 </h3>
                 <TestimonialCarousel testimonials={studentTestimonials} />
@@ -669,7 +669,7 @@ export default async function HomePage() {
             {parentTestimonials.length > 0 && (
               <Reveal delay={200}>
                 <div className="mt-12">
-                  <h3 className="mb-4 text-center text-sm font-extrabold uppercase tracking-wider text-primary">
+                  <h3 className="mb-4 text-center text-sm font-extrabold text-primary">
                     Parent Feedback
                   </h3>
                   <TestimonialCarousel testimonials={parentTestimonials} />
@@ -684,7 +684,7 @@ export default async function HomePage() {
       <section className="py-14 lg:py-20">
         <div className="container-wide grid gap-6 md:grid-cols-2">
           <Reveal>
-            <div className="flex flex-col justify-between rounded-3xl border bg-gradient-to-br from-blue-50 to-white p-7 shadow-sm">
+            <div className="flex flex-col justify-between rounded-2xl border bg-gradient-to-br from-blue-50 to-white p-7 shadow-sm">
               <div>
                 <Badge variant="secondary" className="mb-3">For Enrolled Students</Badge>
                 <h3 className="text-2xl font-extrabold text-primary">Student Learning Portal</h3>
@@ -694,7 +694,7 @@ export default async function HomePage() {
               </div>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link href="/login">
-                  <Button className="gap-2">
+                  <Button>
                     Student Login <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
@@ -705,7 +705,7 @@ export default async function HomePage() {
             </div>
           </Reveal>
           <Reveal delay={100}>
-            <div className="flex flex-col justify-between rounded-3xl border bg-gradient-to-br from-gold/10 to-white p-7 shadow-sm">
+            <div className="flex flex-col justify-between rounded-2xl border bg-gradient-to-br from-gold/10 to-white p-7 shadow-sm">
               <div>
                 <Badge className="mb-3 bg-gold text-slate-950 hover:bg-gold">For Parents &amp; Guardians</Badge>
                 <h3 className="text-2xl font-extrabold text-primary">Parent Progress Dashboard</h3>
@@ -715,7 +715,7 @@ export default async function HomePage() {
               </div>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link href="/parent/login">
-                  <Button variant="gold" className="gap-2">
+                  <Button variant="gold">
                     Parent Login <ArrowRight className="h-4 w-4" />
                   </Button>
                 </Link>
@@ -736,10 +736,10 @@ export default async function HomePage() {
               <Accordion type="single" collapsible className="mt-8">
                 {faqs.map((f) => (
                   <AccordionItem key={f.id} value={f.id}>
-                    <AccordionTrigger className="text-left text-[15px] font-bold">
+                    <AccordionTrigger className="text-left text-base font-bold">
                       {f.question}
                     </AccordionTrigger>
-                    <AccordionContent className="text-[14px] leading-relaxed text-muted-foreground">
+                    <AccordionContent className="text-sm leading-relaxed text-muted-foreground">
                       {f.answer}
                     </AccordionContent>
                   </AccordionItem>
@@ -796,7 +796,7 @@ export default async function HomePage() {
           <Reveal delay={200}>
             <Card className="lg:col-span-3">
               <CardContent className="p-6 sm:p-8">
-                <h3 className="text-xl font-extrabold text-primary">Admission Enquiry Form</h3>
+                <h3 className="text-lg font-extrabold text-primary">Admission Enquiry Form</h3>
                 <p className="mb-5 mt-1 text-sm text-muted-foreground">
                   Saved directly to our admissions desk — we usually respond within 24 hours.
                 </p>

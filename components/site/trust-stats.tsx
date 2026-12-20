@@ -50,10 +50,10 @@ export function TrustStats({ stats = DEFAULT_STATS, className, note }: TrustStat
                 <AnimatedCounter
                   value={stat.value}
                   suffix={stat.suffix}
-                  className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-foreground tabular-nums"
+                  className="text-4xl font-extrabold text-foreground tabular-nums lg:text-5xl"
                 />
               </div>
-              <p className="mt-2 text-[13px] font-semibold text-muted-foreground">{stat.label}</p>
+              <p className="mt-2 text-sm font-semibold text-muted-foreground">{stat.label}</p>
             </motion.div>
           ))}
         </div>

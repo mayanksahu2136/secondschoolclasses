@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function ParentLoginPage() {
-  return <OtpLoginForm portal="parent" />;
+  return <OtpLoginForm portal="parent" allowPortalSwitch />;
 }

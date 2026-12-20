@@ -44,21 +44,21 @@ export function SectionHeading({
   return (
     <div className={align === 'center' ? 'mx-auto max-w-2xl text-center' : 'max-w-2xl'}>
       {eyebrow && (
-        <p className={light ? 'text-[13px] font-bold tracking-wide text-gold' : 'text-[13px] font-bold tracking-wide text-secondary'}>
+        <p className={light ? 'text-xs font-bold text-gold' : 'text-xs font-bold text-secondary'}>
           {eyebrow}
         </p>
       )}
       <Heading
         className={
           light
-            ? 'mt-2 text-2xl font-extrabold tracking-tight text-white sm:text-[2.1rem]'
-            : 'mt-2 text-2xl font-extrabold tracking-tight text-foreground sm:text-[2.1rem]'
+            ? 'mt-2 text-2xl font-extrabold tracking-tight text-white lg:text-4xl'
+            : 'mt-2 text-2xl font-extrabold tracking-tight text-foreground lg:text-4xl'
         }
       >
         {title}
       </Heading>
       {subtitle && (
-        <p className={light ? 'mt-3 text-[15px] leading-relaxed text-white/75' : 'mt-3 text-[15px] leading-relaxed text-muted-foreground'}>
+        <p className={light ? 'mt-3 text-base leading-relaxed text-slate-300' : 'mt-3 text-base leading-relaxed text-muted-foreground'}>
           {subtitle}
         </p>
       )}

@@ -76,15 +76,15 @@ export function LearningProcess({
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto max-w-2xl text-center mb-12 lg:mb-16"
         >
-          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-secondary bg-secondary/10">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-1 text-xs font-bold text-secondary">
             <Sparkles className="h-3.5 w-3.5" />
             {eyebrow}
           </span>
-          <h2 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+          <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-foreground lg:text-4xl">
             {title}
           </h2>
           {subtitle && (
-            <p className="mt-4 text-[15px] sm:text-lg leading-relaxed text-muted-foreground max-w-xl mx-auto">
+            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
               {subtitle}
             </p>
           )}
@@ -128,11 +128,11 @@ export function LearningProcess({
 
               {/* Card content */}
               <div className="mt-6 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-primary/8 text-primary">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-primary/8 text-primary">
                   {step.icon}
                 </div>
-                <h3 className="mt-4 text-[15px] font-extrabold text-foreground">{step.title}</h3>
-                <p className="mt-2 text-[13.5px] leading-relaxed text-muted-foreground">{step.description}</p>
+                <h3 className="mt-4 text-base font-extrabold text-foreground">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.description}</p>
               </div>
 
               {/* Connecting line for mobile */}

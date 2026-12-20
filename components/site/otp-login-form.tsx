@@ -3,15 +3,22 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, KeyRound, Loader2, Smartphone } from 'lucide-react';
+import { ArrowLeft, GraduationCap, KeyRound, Loader2, Smartphone, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
 import { Logo } from '@/components/site/logo';
 
-export function OtpLoginForm({ portal }: { portal: 'student' | 'parent' }) {
+export function OtpLoginForm({
+  portal: initialPortal = 'student',
+  allowPortalSwitch = false,
+}: {
+  portal?: 'student' | 'parent';
+  allowPortalSwitch?: boolean;
+}) {
   const router = useRouter();
+  const [portal, setPortal] = useState<'student' | 'parent'>(initialPortal);
   const isParent = portal === 'parent';
 
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
@@ -27,6 +34,13 @@ export function OtpLoginForm({ portal }: { portal: 'student' | 'parent' }) {
     const t = window.setInterval(() => setCooldown((c) => Math.max(0, c - 1)), 1000);
     return () => window.clearInterval(t);
   }, [cooldown]);
+
+  const switchPortal = (next: 'student' | 'parent') => {
+    setPortal(next);
+    setStep('phone');
+    setOtp('');
+    setError('');
+  };
 
   const cleanPhone = phone.replace(/\D/g, '').slice(-10);
 
@@ -98,14 +112,51 @@ export function OtpLoginForm({ portal }: { portal: 'student' | 'parent' }) {
             <Logo light />
           </Link>
           <h1 className="mt-5 text-2xl font-extrabold text-white">
-            {isParent ? 'Parent Login' : 'Student Login'}
+            {allowPortalSwitch ? 'Login' : isParent ? 'Parent Login' : 'Student Login'}
           </h1>
         </div>
 
         <Card className="border-white/10 shadow-2xl">
           <CardContent className="p-6">
+            {allowPortalSwitch && (
+              <div
+                role="tablist"
+                aria-label="Choose account type"
+                className="mb-5 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={portal === 'student'}
+                  onClick={() => switchPortal('student')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition-colors ${
+                    portal === 'student'
+                      ? 'bg-white text-primary shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <GraduationCap className="h-4 w-4" />
+                  Student
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={portal === 'parent'}
+                  onClick={() => switchPortal('parent')}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition-colors ${
+                    portal === 'parent'
+                      ? 'bg-white text-primary shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <Users className="h-4 w-4" />
+                  Parent
+                </button>
+              </div>
+            )}
+
             {error && (
-              <div role="alert" className="mb-4 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive">
+              <div role="alert" className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm font-medium text-destructive">
                 {error}
               </div>
             )}
@@ -114,7 +165,7 @@ export function OtpLoginForm({ portal }: { portal: 'student' | 'parent' }) {
               <form onSubmit={requestOtp} className="space-y-4">
                 <div>
                   <Label htmlFor="mobile">
-                    {isParent ? 'Registered Guardian Mobile' : 'Registered Mobile Number'}
+                    {isParent ? 'Registered Guardian Mobile' : 'Registered Student Mobile'}
                   </Label>
                   <div className="mt-1.5 flex">
                     <span className="inline-flex items-center rounded-l-lg border border-r-0 bg-muted px-3 text-sm font-bold text-muted-foreground">
@@ -150,7 +201,7 @@ export function OtpLoginForm({ portal }: { portal: 'student' | 'parent' }) {
                       setOtp('');
                       setError('');
                     }}
-                    className="font-bold text-secondary hover:underline"
+                    className="font-semibold text-secondary hover:underline"
                   >
                     Change
                   </button>
@@ -166,7 +217,7 @@ export function OtpLoginForm({ portal }: { portal: 'student' | 'parent' }) {
                     maxLength={6}
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="mt-1.5 text-center text-xl font-extrabold tracking-[0.4em]"
+                    className="mt-1.5 text-center text-lg font-extrabold tracking-[0.4em]"
                     required
                   />
                 </div>
@@ -179,7 +230,7 @@ export function OtpLoginForm({ portal }: { portal: 'student' | 'parent' }) {
                     type="button"
                     disabled={cooldown > 0 || loading}
                     onClick={() => requestOtp()}
-                    className="text-xs font-bold text-secondary disabled:text-muted-foreground hover:underline"
+                    className="text-xs font-semibold text-secondary disabled:text-muted-foreground hover:underline"
                   >
                     {cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend OTP'}
                   </button>
@@ -191,12 +242,19 @@ export function OtpLoginForm({ portal }: { portal: 'student' | 'parent' }) {
               <Link href="/" className="inline-flex items-center gap-1 font-semibold text-muted-foreground hover:text-foreground">
                 <ArrowLeft className="h-3.5 w-3.5" /> Home
               </Link>
-              <Link
-                href={isParent ? '/login' : '/parent/login'}
-                className="font-bold text-primary hover:underline"
-              >
-                {isParent ? 'Student Login' : 'Parent Login'}
-              </Link>
+              {!allowPortalSwitch && (
+                <Link
+                  href={isParent ? '/login' : '/parent/login'}
+                  className="font-semibold text-primary hover:underline"
+                >
+                  {isParent ? 'Student Login' : 'Parent Login'}
+                </Link>
+              )}
+              {allowPortalSwitch && (
+                <Link href="/register" className="font-semibold text-primary hover:underline">
+                  Admission Form
+                </Link>
+              )}
             </div>
           </CardContent>
         </Card>

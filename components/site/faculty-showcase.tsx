@@ -36,7 +36,7 @@ export function FacultyShowcase({
   if (!faculty || faculty.length === 0) return null;
 
   return (
-    <section className={cn('bg-muted/40 py-16 lg:py-24', className)}>
+    <section id="faculty" className={cn('bg-muted/40 py-16 lg:py-24', className)}>
       <div className="container-wide">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -45,15 +45,15 @@ export function FacultyShowcase({
           transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           className="mx-auto max-w-2xl text-center mb-12 lg:mb-16"
         >
-          <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-extrabold uppercase tracking-wider text-secondary bg-secondary/10">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-1 text-xs font-bold text-secondary">
             <Sparkles className="h-3.5 w-3.5" />
             {eyebrow}
           </span>
-          <h2 className="mt-4 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
+          <h2 className="mt-4 text-2xl font-extrabold tracking-tight text-foreground lg:text-4xl">
             {title}
           </h2>
           {subtitle && (
-            <p className="mt-4 text-[15px] sm:text-lg leading-relaxed text-muted-foreground max-w-xl mx-auto">
+            <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-muted-foreground">
               {subtitle}
             </p>
           )}
@@ -113,15 +113,15 @@ export function FacultyShowcase({
                     </Link>
                   </div>
                 </div>
-                <div className="mt-4 text-center">
-                  <h3 className="text-[15px] font-extrabold text-foreground">{f.name}</h3>
-                  <p className="mt-1 text-xs font-bold text-secondary">
-                    {[f.designation, f.subject].filter(Boolean).join(' · ')}
-                  </p>
-                  <p className="mt-1.5 text-xs text-muted-foreground">
-                    {[f.qualification, f.experience].filter(Boolean).join(' · ')}
-                  </p>
-                </div>
+                  <div className="mt-4 text-center">
+                    <h3 className="text-base font-extrabold text-foreground">{f.name}</h3>
+                    <p className="mt-1 text-xs font-bold text-secondary">
+                      {[f.designation, f.subject].filter(Boolean).join(' · ')}
+                    </p>
+                    <p className="mt-1.5 text-xs text-muted-foreground">
+                      {[f.qualification, f.experience].filter(Boolean).join(' · ')}
+                    </p>
+                  </div>
               </motion.div>
             </SplideSlide>
           ))}

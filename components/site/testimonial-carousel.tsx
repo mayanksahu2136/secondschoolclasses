@@ -76,7 +76,7 @@ export function TestimonialCarousel({
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, delay: 0.2 }}
-                  className="mt-4 text-[15px] leading-relaxed text-foreground/90"
+                  className="mt-4 text-base leading-relaxed text-foreground"
                 >
                   &ldquo;{t.quote}&rdquo;
                 </motion.p>

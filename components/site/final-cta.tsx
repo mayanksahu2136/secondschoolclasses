@@ -53,17 +53,17 @@ export function FinalCta({
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/10 px-4 py-1.5 text-xs font-extrabold uppercase tracking-wider text-gold"
+            className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-white/10 px-4 py-1.5 text-xs font-bold text-gold"
           >
             <Sparkles className="h-4 w-4" />
-            Admissions Open for 2025–26
+            Admissions Open for 2026–27
           </motion.span>
 
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="mt-5 text-balance text-2xl sm:text-3xl lg:text-4xl xl:text-5xl font-extrabold leading-[1.1] tracking-tight"
+            className="mt-5 text-balance text-2xl font-extrabold leading-[1.15] tracking-tight text-white lg:text-4xl"
           >
             {title}
           </motion.h2>
@@ -72,7 +72,7 @@ export function FinalCta({
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.3 }}
-            className="mt-5 max-w-xl mx-auto text-[15px] sm:text-lg leading-relaxed text-slate-200/80"
+            className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-300"
           >
             {subtitle}
           </motion.p>
@@ -81,17 +81,12 @@ export function FinalCta({
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.4 }}
-            className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4"
+            className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row"
           >
             <Link href={primaryCta.href}>
-              <Button size="lg" variant="gold" className="group gap-2 w-full sm:w-auto shadow-xl shadow-gold/30">
+              <Button size="lg" variant="gold" className="w-full sm:w-auto">
                 {primaryCta.label}
-                <motion.span
-                  animate={{ x: [0, 4, 0] }}
-                  transition={{ duration: 1.5, repeat: Infinity, delay: 1 }}
-                >
-                  <ArrowRight className="h-4 w-4" />
-                </motion.span>
+                <ArrowRight className="h-4 w-4" />
               </Button>
             </Link>
             <Link href={secondaryCta.href}>
@@ -101,12 +96,11 @@ export function FinalCta({
             </Link>
           </motion.div>
 
-          {/* Trust indicators */}
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.5 }}
-            className="mt-12 flex flex-wrap items-center justify-center gap-6 sm:gap-8 text-sm text-slate-200/70"
+            className="mt-10 flex flex-wrap items-center justify-center gap-6 text-sm text-slate-300"
           >
             {features.map((feature, idx) => (
               <span key={idx} className="flex items-center gap-2">
