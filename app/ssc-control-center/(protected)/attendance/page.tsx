@@ -14,6 +14,7 @@ export default function AttendancePage() {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [students, setStudents] = useState<any[]>([]);
   const [marks, setMarks] = useState<Record<string, { status: string; remarks: string }>>({});
+  const [report, setReport] = useState<{ summary: any[]; recent: any[] }>({ summary: [], recent: [] });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -40,12 +41,17 @@ export default function AttendancePage() {
     if (!batchId || !date) return;
     setLoading(true);
     setMessage('');
-    fetch(`/api/staff?section=attendance&batchId=${encodeURIComponent(batchId)}&date=${encodeURIComponent(date)}`, {
-      headers: authHeaders(),
-      credentials: 'same-origin',
-    })
-      .then((r) => r.json())
-      .then((j) => {
+    Promise.all([
+      fetch(`/api/staff?section=attendance&batchId=${encodeURIComponent(batchId)}&date=${encodeURIComponent(date)}`, {
+        headers: authHeaders(),
+        credentials: 'same-origin',
+      }).then((r) => r.json()),
+      fetch(`/api/staff?section=attendance-report&batchId=${encodeURIComponent(batchId)}`, {
+        headers: authHeaders(),
+        credentials: 'same-origin',
+      }).then((r) => r.json()),
+    ])
+      .then(([j, rj]) => {
         const stu = j.students || [];
         setStudents(stu);
         const map: Record<string, { status: string; remarks: string }> = {};
@@ -56,6 +62,7 @@ export default function AttendancePage() {
           map[rec.student_id] = { status: rec.status, remarks: rec.remarks || '' };
         });
         setMarks(map);
+        setReport({ summary: rj.summary || [], recent: rj.recent || [] });
       })
       .finally(() => setLoading(false));
   }, [batchId, date]);
@@ -78,6 +85,11 @@ export default function AttendancePage() {
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j?.error || 'Could not save attendance');
       setMessage('Attendance saved to database.');
+      const rj = await fetch(`/api/staff?section=attendance-report&batchId=${encodeURIComponent(batchId)}`, {
+        headers: authHeaders(),
+        credentials: 'same-origin',
+      }).then((r) => r.json()).catch(() => ({}));
+      setReport({ summary: rj.summary || [], recent: rj.recent || [] });
     } catch (e: any) {
       setMessage(e.message || 'Save failed');
     } finally {
@@ -192,6 +204,40 @@ export default function AttendancePage() {
           )}
         </CardContent>
       </Card>
+
+      {batchId && report.summary.length > 0 && (
+        <Card>
+          <CardContent className="p-5 space-y-4">
+            <h2 className="text-base font-extrabold text-primary">Batch Attendance Summary</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[540px] text-left text-xs">
+                <thead className="border-b uppercase text-muted-foreground">
+                  <tr>
+                    <th className="py-2 pr-3">Student</th>
+                    <th className="py-2 pr-3">Days</th>
+                    <th className="py-2 pr-3">Present</th>
+                    <th className="py-2 pr-3">Absent</th>
+                    <th className="py-2 pr-3">Late</th>
+                    <th className="py-2">Attendance %</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {report.summary.map((r) => (
+                    <tr key={r.student_id}>
+                      <td className="py-2 pr-3 font-bold">{r.full_name}</td>
+                      <td className="py-2 pr-3">{r.total_days}</td>
+                      <td className="py-2 pr-3 text-success font-semibold">{r.present_days}</td>
+                      <td className="py-2 pr-3 text-destructive font-semibold">{r.absent_days}</td>
+                      <td className="py-2 pr-3 text-amber-600 font-semibold">{r.late_days}</td>
+                      <td className="py-2 font-extrabold text-primary">{r.pct}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

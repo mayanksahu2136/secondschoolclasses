@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
+import { PageHero } from '@/components/site/page-hero';
 import { Reveal } from '@/components/site/reveal';
 import { EbookLibrary } from '@/components/site/resource-libraries';
 import { getPublishedEbooks } from '@/lib/queries';
@@ -35,43 +36,25 @@ export default async function EbooksPage() {
 
   return (
     <PublicShell>
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-primary py-14 lg:py-20">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-gold/10 blur-3xl" />
-          <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
-        </div>
-        <div className="container-wide relative">
-          <MotionDiv
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-3xl"
-          >
-            <SectionHeading
-              as="h1"
-              light
-              align="left"
-              eyebrow="Learning Resources"
-              title="Digital Ebooks Library"
-              subtitle="Digital handbooks and guides for focused revision. Only content the academy owns or has permission to distribute is published here."
-            />
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="/study-material">
-                <Button size="lg" variant="gold" className="gap-2">
-                  <BookOpen className="h-4 w-4" />
-                  Study Material
-                </Button>
-              </Link>
-              <Link href="/test-series">
-                <Button size="lg" variant="outlineLight" className="gap-2">
-                  Practice Tests
-                </Button>
-              </Link>
-            </div>
-          </MotionDiv>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Learning Resources"
+        title="Digital Ebooks Library"
+        subtitle="Digital handbooks and guides for focused revision, curated directly by Second School Classes faculty."
+        imageSrc="/images/ssc/banner-library.jpg"
+        imageAlt="Digital handbooks and study library"
+      >
+        <Link href="/study-material">
+          <Button size="lg" variant="gold">
+            <BookOpen className="h-4 w-4" />
+            Study Material
+          </Button>
+        </Link>
+        <Link href="/test-series">
+          <Button size="lg" variant="outlineLight">
+            Practice Tests
+          </Button>
+        </Link>
+      </PageHero>
 
       {/* Benefits Section */}
       <section className="bg-muted/40 py-10 lg:py-14">
@@ -94,7 +77,7 @@ export default async function EbooksPage() {
                   transition={{ duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <div className="flex gap-3 rounded-2xl border bg-card p-5 transition-all duration-300 hover:border-primary/30 hover:shadow-card-hover">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green/10 text-green">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success">
                       <benefit.icon className="h-5 w-5" />
                     </div>
                     <div>

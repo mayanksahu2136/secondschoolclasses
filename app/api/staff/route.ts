@@ -14,6 +14,21 @@ import { getAdminTokenFromReq, handleApiError, jsonResponse, optionsResponse } f
 export const dynamic = 'force-dynamic';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+function sanitizeUrl(raw: unknown): string {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (val.startsWith('/api/uploads/')) return val.slice(0, 500);
+  if (/^https?:\/\//i.test(val)) return val.slice(0, 500);
+  return '';
+}
+
+function parseNonNegNumber(raw: unknown): number | null {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100) / 100;
+}
 
 export async function OPTIONS() {
   return optionsResponse();
@@ -31,25 +46,38 @@ export async function GET(req: NextRequest) {
     if (!session) return jsonResponse({ error: 'Unauthorized' }, 401);
 
     const section = req.nextUrl.searchParams.get('section') || 'overview';
+    const isSuper = session.role === 'superadmin';
 
     if (section === 'overview') {
-      const batchIds = session.role === 'superadmin' ? null : await getTeacherBatchIds(session.admin_id);
+      const batchIds = isSuper ? null : await getTeacherBatchIds(session.admin_id);
       const [counts, batchRows] = await Promise.all([
-        query(
-          `SELECT
-             (SELECT count(*)::int FROM students) AS students,
-             (SELECT count(*)::int FROM students WHERE approval_status = 'pending') AS pending_students,
-             (SELECT count(*)::int FROM parents) AS parents,
-             (SELECT count(*)::int FROM admin_credentials WHERE role IN ('teacher','staff') AND is_active = true) AS teachers,
-             (SELECT count(*)::int FROM batches WHERE status IN ('active','upcoming')) AS batches,
-             (SELECT count(*)::int FROM hero_slides WHERE is_active = true) AS hero_slides,
-             (SELECT count(*)::int FROM doubts WHERE status = 'open') AS open_doubts,
-             (SELECT count(*)::int FROM assignments) AS assignments,
-             (SELECT COALESCE(SUM(amount_due - amount_paid), 0)::float FROM fee_records WHERE amount_due > amount_paid) AS pending_fees,
-             (SELECT COALESCE(SUM(amount_paid), 0)::float FROM fee_records) AS collected_fees,
-             (SELECT count(*)::int FROM enquiries WHERE lower(status) = 'new') AS new_enquiries,
-             (SELECT count(*)::int FROM test_attempts WHERE status = 'submitted') AS test_submissions`
-        ),
+        batchIds === null
+          ? query(
+              `SELECT
+                 (SELECT count(*)::int FROM students) AS students,
+                 (SELECT count(*)::int FROM students WHERE approval_status = 'pending') AS pending_students,
+                 (SELECT count(*)::int FROM parents) AS parents,
+                 (SELECT count(*)::int FROM admin_credentials WHERE role IN ('teacher','staff') AND is_active = true) AS teachers,
+                 (SELECT count(*)::int FROM batches WHERE status IN ('active','upcoming')) AS batches,
+                 (SELECT count(*)::int FROM hero_slides WHERE is_active = true) AS hero_slides,
+                 (SELECT count(*)::int FROM doubts WHERE status = 'open') AS open_doubts,
+                 (SELECT count(*)::int FROM assignments) AS assignments,
+                 (SELECT COALESCE(SUM(amount_due - amount_paid), 0)::float FROM fee_records WHERE amount_due > amount_paid) AS pending_fees,
+                 (SELECT COALESCE(SUM(amount_paid), 0)::float FROM fee_records) AS collected_fees,
+                 (SELECT count(*)::int FROM enquiries WHERE lower(status) = 'new') AS new_enquiries,
+                 (SELECT count(*)::int FROM test_attempts WHERE status = 'submitted') AS test_submissions`
+            )
+          : query(
+              `SELECT
+                 (SELECT count(*)::int FROM students WHERE batch_id = ANY($1::uuid[])) AS students,
+                 (SELECT count(*)::int FROM batches WHERE id = ANY($1::uuid[]) AND status IN ('active','upcoming')) AS batches,
+                 (SELECT count(*)::int FROM doubts WHERE status = 'open' AND (batch_id = ANY($1::uuid[]) OR batch_id IS NULL)) AS open_doubts,
+                 (SELECT count(*)::int FROM assignments WHERE batch_id = ANY($1::uuid[]) OR batch_id IS NULL) AS assignments,
+                 (SELECT count(*)::int FROM test_attempts a
+                   JOIN students s ON a.student_user_id = s.id
+                   WHERE a.status = 'submitted' AND s.batch_id = ANY($1::uuid[])) AS test_submissions`,
+              [batchIds]
+            ),
         batchIds === null
           ? query(
               `SELECT b.*, c.title AS course_title, COALESCE(ac.full_name, '') AS teacher_name,
@@ -76,9 +104,38 @@ export async function GET(req: NextRequest) {
     }
 
     if (section === 'staff') {
-      if (session.role !== 'superadmin') return jsonResponse({ error: 'Forbidden' }, 403);
+      if (!isSuper) return jsonResponse({ error: 'Forbidden' }, 403);
       const staff = await listStaffAccounts();
       return jsonResponse({ staff });
+    }
+
+    if (section === 'batch-students') {
+      const canRead =
+        isSuper ||
+        hasPermission(session, 'students') ||
+        hasPermission(session, 'attendance') ||
+        hasPermission(session, 'feedback') ||
+        hasPermission(session, 'assignments') ||
+        hasPermission(session, 'doubts');
+      if (!canRead) return jsonResponse({ error: 'Forbidden' }, 403);
+
+      const batchIds = isSuper ? null : await getTeacherBatchIds(session.admin_id);
+      if (batchIds !== null && batchIds.length === 0) {
+        return jsonResponse({ students: [] });
+      }
+      const { rows } =
+        batchIds === null
+          ? await query(
+              `SELECT id, full_name, roll_number, class_label, batch_id
+               FROM students WHERE status = 'active' ORDER BY full_name ASC LIMIT 1000`
+            )
+          : await query(
+              `SELECT id, full_name, roll_number, class_label, batch_id
+               FROM students WHERE status = 'active' AND batch_id = ANY($1::uuid[])
+               ORDER BY full_name ASC LIMIT 1000`,
+              [batchIds]
+            );
+      return jsonResponse({ students: rows });
     }
 
     if (section === 'parents') {
@@ -97,10 +154,10 @@ export async function GET(req: NextRequest) {
     }
 
     if (section === 'batches') {
-      const batchIds = session.role === 'superadmin' ? null : await getTeacherBatchIds(session.admin_id);
-      const batchesRes =
+      const batchIds = isSuper ? null : await getTeacherBatchIds(session.admin_id);
+      const [batchesRes, timetableRes, teachersRes] = await Promise.all([
         batchIds === null
-          ? await query(
+          ? query(
               `SELECT b.*, c.title AS course_title, COALESCE(ac.full_name, '') AS teacher_name,
                       (SELECT count(*)::int FROM students s WHERE s.batch_id = b.id) AS student_count
                FROM batches b
@@ -109,7 +166,7 @@ export async function GET(req: NextRequest) {
                ORDER BY b.created_at DESC`
             )
           : batchIds.length > 0
-            ? await query(
+            ? query(
                 `SELECT b.*, c.title AS course_title, COALESCE(ac.full_name, '') AS teacher_name,
                         (SELECT count(*)::int FROM students s WHERE s.batch_id = b.id) AS student_count
                  FROM batches b
@@ -119,15 +176,38 @@ export async function GET(req: NextRequest) {
                  ORDER BY b.created_at DESC`,
                 [batchIds]
               )
-            : { rows: [] };
-      const timetableRes = await query(
-        `SELECT te.*, b.name AS batch_name, COALESCE(ac.full_name, '') AS teacher_name
-         FROM timetable_entries te
-         JOIN batches b ON te.batch_id = b.id
-         LEFT JOIN admin_credentials ac ON te.teacher_id = ac.id
-         ORDER BY array_position(ARRAY['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], te.day_of_week), te.start_time ASC`
-      );
-      return jsonResponse({ batches: batchesRes.rows, timetable: timetableRes.rows });
+            : Promise.resolve({ rows: [] }),
+        batchIds === null
+          ? query(
+              `SELECT te.*, b.name AS batch_name, COALESCE(ac.full_name, '') AS teacher_name
+               FROM timetable_entries te
+               JOIN batches b ON te.batch_id = b.id
+               LEFT JOIN admin_credentials ac ON te.teacher_id = ac.id
+               ORDER BY array_position(ARRAY['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], te.day_of_week), te.start_time ASC`
+            )
+          : batchIds.length > 0
+            ? query(
+                `SELECT te.*, b.name AS batch_name, COALESCE(ac.full_name, '') AS teacher_name
+                 FROM timetable_entries te
+                 JOIN batches b ON te.batch_id = b.id
+                 LEFT JOIN admin_credentials ac ON te.teacher_id = ac.id
+                 WHERE te.batch_id = ANY($1::uuid[])
+                 ORDER BY array_position(ARRAY['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'], te.day_of_week), te.start_time ASC`,
+                [batchIds]
+              )
+            : Promise.resolve({ rows: [] }),
+        isSuper
+          ? query(
+              `SELECT id, full_name, role FROM admin_credentials
+               WHERE is_active = true ORDER BY full_name ASC`
+            )
+          : Promise.resolve({ rows: [] }),
+      ]);
+      return jsonResponse({
+        batches: batchesRes.rows,
+        timetable: timetableRes.rows,
+        teachers: teachersRes.rows,
+      });
     }
 
     if (section === 'attendance') {
@@ -135,8 +215,9 @@ export async function GET(req: NextRequest) {
       const batchId = req.nextUrl.searchParams.get('batchId') || '';
       const date = req.nextUrl.searchParams.get('date') || new Date().toISOString().slice(0, 10);
       if (!UUID_RE.test(batchId)) return jsonResponse({ students: [], records: [] });
+      if (!DATE_RE.test(date)) return jsonResponse({ error: 'Invalid date format (YYYY-MM-DD)' }, 400);
 
-      if (session.role !== 'superadmin') {
+      if (!isSuper) {
         const allowed = await getTeacherBatchIds(session.admin_id);
         if (!allowed.includes(batchId)) return jsonResponse({ error: 'Forbidden for this batch' }, 403);
       }
@@ -156,6 +237,56 @@ export async function GET(req: NextRequest) {
       return jsonResponse({ students: studentsRes.rows, records: recordsRes.rows });
     }
 
+    if (section === 'attendance-report') {
+      if (!hasPermission(session, 'attendance')) return jsonResponse({ error: 'Forbidden' }, 403);
+      const batchId = req.nextUrl.searchParams.get('batchId') || '';
+      if (!UUID_RE.test(batchId)) return jsonResponse({ summary: [], recent: [] });
+
+      if (!isSuper) {
+        const allowed = await getTeacherBatchIds(session.admin_id);
+        if (!allowed.includes(batchId)) return jsonResponse({ error: 'Forbidden for this batch' }, 403);
+      }
+
+      const [summaryRes, recentRes] = await Promise.all([
+        query(
+          `SELECT s.id AS student_id,
+                  s.full_name,
+                  s.roll_number,
+                  COUNT(ar.id)::int AS total_days,
+                  COUNT(ar.id) FILTER (WHERE ar.status = 'present')::int AS present_days,
+                  COUNT(ar.id) FILTER (WHERE ar.status = 'absent')::int AS absent_days,
+                  COUNT(ar.id) FILTER (WHERE ar.status = 'late')::int AS late_days,
+                  COUNT(ar.id) FILTER (WHERE ar.status = 'excused')::int AS excused_days,
+                  CASE
+                    WHEN COUNT(ar.id) > 0 THEN ROUND(
+                      (COUNT(ar.id) FILTER (WHERE ar.status IN ('present','late'))::numeric / COUNT(ar.id)) * 100
+                    )::int
+                    ELSE 0
+                  END AS pct
+           FROM students s
+           LEFT JOIN attendance_records ar ON ar.student_id = s.id AND ar.batch_id = $1
+           WHERE s.batch_id = $1 AND s.status = 'active'
+           GROUP BY s.id, s.full_name, s.roll_number
+           ORDER BY s.full_name ASC`,
+          [batchId]
+        ),
+        query(
+          `SELECT attendance_date,
+                  COUNT(*)::int AS total_marked,
+                  COUNT(*) FILTER (WHERE status IN ('present','late'))::int AS present_count,
+                  COUNT(*) FILTER (WHERE status = 'absent')::int AS absent_count
+           FROM attendance_records
+           WHERE batch_id = $1
+           GROUP BY attendance_date
+           ORDER BY attendance_date DESC
+           LIMIT 30`,
+          [batchId]
+        ),
+      ]);
+
+      return jsonResponse({ summary: summaryRes.rows, recent: recentRes.rows });
+    }
+
     if (section === 'fees') {
       if (!hasPermission(session, 'fees')) return jsonResponse({ error: 'Forbidden' }, 403);
       const { rows } = await query(
@@ -173,30 +304,50 @@ export async function GET(req: NextRequest) {
       const canAssign = hasPermission(session, 'assignments');
       const canDoubts = hasPermission(session, 'doubts');
       const canFeedback = hasPermission(session, 'feedback');
-      if (!canAssign && !canDoubts && !canFeedback && session.role !== 'superadmin') {
+      if (!canAssign && !canDoubts && !canFeedback && !isSuper) {
         return jsonResponse({ error: 'Forbidden' }, 403);
       }
-      const batchIds = session.role === 'superadmin' ? null : await getTeacherBatchIds(session.admin_id);
+      const batchIds = isSuper ? null : await getTeacherBatchIds(session.admin_id);
       const [assignmentsRes, submissionsRes, doubtsRes, feedbackRes] = await Promise.all([
-        canAssign || session.role === 'superadmin'
-          ? query(
-              `SELECT a.*, b.name AS batch_name,
-                      (SELECT count(*)::int FROM assignment_submissions sub WHERE sub.assignment_id = a.id) AS submission_count
-               FROM assignments a
-               LEFT JOIN batches b ON a.batch_id = b.id
-               ORDER BY a.created_at DESC LIMIT 60`
-            )
+        canAssign || isSuper
+          ? batchIds === null
+            ? query(
+                `SELECT a.*, b.name AS batch_name,
+                        (SELECT count(*)::int FROM assignment_submissions sub WHERE sub.assignment_id = a.id) AS submission_count
+                 FROM assignments a
+                 LEFT JOIN batches b ON a.batch_id = b.id
+                 ORDER BY a.created_at DESC LIMIT 60`
+              )
+            : query(
+                `SELECT a.*, b.name AS batch_name,
+                        (SELECT count(*)::int FROM assignment_submissions sub WHERE sub.assignment_id = a.id) AS submission_count
+                 FROM assignments a
+                 LEFT JOIN batches b ON a.batch_id = b.id
+                 WHERE a.batch_id = ANY($1::uuid[]) OR a.created_by = $2
+                 ORDER BY a.created_at DESC LIMIT 60`,
+                [batchIds, session.admin_id]
+              )
           : Promise.resolve({ rows: [] }),
-        canAssign || session.role === 'superadmin'
-          ? query(
-              `SELECT sub.*, s.full_name AS student_name, a.title AS assignment_title, a.max_marks
-               FROM assignment_submissions sub
-               JOIN students s ON sub.student_id = s.id
-               JOIN assignments a ON sub.assignment_id = a.id
-               ORDER BY sub.submitted_at DESC LIMIT 60`
-            )
+        canAssign || isSuper
+          ? batchIds === null
+            ? query(
+                `SELECT sub.*, s.full_name AS student_name, a.title AS assignment_title, a.max_marks, a.batch_id
+                 FROM assignment_submissions sub
+                 JOIN students s ON sub.student_id = s.id
+                 JOIN assignments a ON sub.assignment_id = a.id
+                 ORDER BY sub.submitted_at DESC LIMIT 60`
+              )
+            : query(
+                `SELECT sub.*, s.full_name AS student_name, a.title AS assignment_title, a.max_marks, a.batch_id
+                 FROM assignment_submissions sub
+                 JOIN students s ON sub.student_id = s.id
+                 JOIN assignments a ON sub.assignment_id = a.id
+                 WHERE a.batch_id = ANY($1::uuid[]) OR a.created_by = $2
+                 ORDER BY sub.submitted_at DESC LIMIT 60`,
+                [batchIds, session.admin_id]
+              )
           : Promise.resolve({ rows: [] }),
-        canDoubts || session.role === 'superadmin'
+        canDoubts || isSuper
           ? batchIds === null
             ? query(
                 `SELECT d.*, s.full_name AS student_name, s.class_label, b.name AS batch_name,
@@ -219,14 +370,24 @@ export async function GET(req: NextRequest) {
                 [batchIds]
               )
           : Promise.resolve({ rows: [] }),
-        canFeedback || session.role === 'superadmin'
-          ? query(
-              `SELECT f.*, s.full_name AS student_name, COALESCE(ac.full_name, 'Faculty') AS teacher_name
-               FROM student_feedback f
-               JOIN students s ON f.student_id = s.id
-               LEFT JOIN admin_credentials ac ON f.teacher_id = ac.id
-               ORDER BY f.created_at DESC LIMIT 60`
-            )
+        canFeedback || isSuper
+          ? batchIds === null
+            ? query(
+                `SELECT f.*, s.full_name AS student_name, COALESCE(ac.full_name, 'Faculty') AS teacher_name
+                 FROM student_feedback f
+                 JOIN students s ON f.student_id = s.id
+                 LEFT JOIN admin_credentials ac ON f.teacher_id = ac.id
+                 ORDER BY f.created_at DESC LIMIT 60`
+              )
+            : query(
+                `SELECT f.*, s.full_name AS student_name, COALESCE(ac.full_name, 'Faculty') AS teacher_name
+                 FROM student_feedback f
+                 JOIN students s ON f.student_id = s.id
+                 LEFT JOIN admin_credentials ac ON f.teacher_id = ac.id
+                 WHERE f.teacher_id = $2 OR f.batch_id = ANY($1::uuid[]) OR s.batch_id = ANY($1::uuid[])
+                 ORDER BY f.created_at DESC LIMIT 60`,
+                [batchIds, session.admin_id]
+              )
           : Promise.resolve({ rows: [] }),
       ]);
       return jsonResponse({
@@ -238,7 +399,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (section === 'notifications') {
-      if (session.role !== 'superadmin' && !hasPermission(session, 'announcements')) {
+      if (!isSuper && !hasPermission(session, 'announcements')) {
         return jsonResponse({ error: 'Forbidden' }, 403);
       }
       const { rows } = await query(`SELECT * FROM notifications ORDER BY created_at DESC LIMIT 100`);
@@ -246,7 +407,7 @@ export async function GET(req: NextRequest) {
     }
 
     if (section === 'backup-export') {
-      if (session.role !== 'superadmin') return jsonResponse({ error: 'Superadmin only' }, 403);
+      if (!isSuper) return jsonResponse({ error: 'Superadmin only' }, 403);
       const snapshot = await exportDatabaseSnapshotJson();
       await writeAuditLog({
         admin_id: session.admin_id,
@@ -270,11 +431,12 @@ export async function POST(req: NextRequest) {
     const session = await requireStaff(req);
     if (!session) return jsonResponse({ error: 'Unauthorized' }, 401);
 
+    const isSuper = session.role === 'superadmin';
     const body = await req.json().catch(() => ({}));
     const action = body?.action;
 
     if (action === 'create-staff') {
-      if (session.role !== 'superadmin') return jsonResponse({ error: 'Superadmin only' }, 403);
+      if (!isSuper) return jsonResponse({ error: 'Superadmin only' }, 403);
       if (!body.email || !body.full_name || !body.password || String(body.password).length < 8) {
         return jsonResponse({ error: 'Name, email, and password (min 8 chars) are required' }, 400);
       }
@@ -300,7 +462,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (action === 'approve-enquiry') {
-      if (session.role !== 'superadmin') return jsonResponse({ error: 'Superadmin only' }, 403);
+      if (!isSuper) return jsonResponse({ error: 'Superadmin only' }, 403);
       const { enquiry_id, batch_id, roll_number, guardian_phone } = body ?? {};
       if (!UUID_RE.test(String(enquiry_id || ''))) {
         return jsonResponse({ error: 'Invalid enquiry id' }, 400);
@@ -341,24 +503,33 @@ export async function POST(req: NextRequest) {
     if (action === 'mark-attendance') {
       if (!hasPermission(session, 'attendance')) return jsonResponse({ error: 'Forbidden' }, 403);
       const { batch_id, attendance_date, entries } = body ?? {};
-      if (!UUID_RE.test(String(batch_id || '')) || !attendance_date || !Array.isArray(entries)) {
-        return jsonResponse({ error: 'batch_id, attendance_date, and entries[] are required' }, 400);
+      if (!UUID_RE.test(String(batch_id || '')) || !DATE_RE.test(String(attendance_date || '')) || !Array.isArray(entries)) {
+        return jsonResponse({ error: 'batch_id, attendance_date (YYYY-MM-DD), and entries[] are required' }, 400);
       }
-      if (session.role !== 'superadmin') {
+      if (!isSuper) {
         const allowed = await getTeacherBatchIds(session.admin_id);
         if (!allowed.includes(batch_id)) return jsonResponse({ error: 'Forbidden for this batch' }, 403);
       }
+
+      const validStudentsRes = await query(
+        `SELECT id FROM students WHERE batch_id = $1 AND status = 'active'`,
+        [batch_id]
+      );
+      const validIds = new Set<string>(validStudentsRes.rows.map((r: any) => r.id));
+
+      let markedCount = 0;
       await withTransaction(async (client) => {
         for (const e of entries) {
-          if (!UUID_RE.test(String(e.student_id || ''))) continue;
+          if (!UUID_RE.test(String(e.student_id || '')) || !validIds.has(e.student_id)) continue;
           const status = ['present', 'absent', 'late', 'excused'].includes(e.status) ? e.status : 'present';
           await client.query(
             `INSERT INTO attendance_records (student_id, batch_id, attendance_date, status, marked_by, remarks)
              VALUES ($1, $2, $3, $4, $5, $6)
              ON CONFLICT (student_id, batch_id, attendance_date)
              DO UPDATE SET status = EXCLUDED.status, marked_by = EXCLUDED.marked_by, remarks = EXCLUDED.remarks`,
-            [e.student_id, batch_id, attendance_date, status, session.admin_id, String(e.remarks || '')]
+            [e.student_id, batch_id, attendance_date, status, session.admin_id, String(e.remarks || '').slice(0, 300)]
           );
+          markedCount += 1;
         }
       });
       await writeAuditLog({
@@ -367,39 +538,58 @@ export async function POST(req: NextRequest) {
         action: 'update',
         table_name: 'attendance_records',
         record_id: batch_id,
-        details: { attendance_date, count: entries.length },
+        details: { attendance_date, count: markedCount },
       }).catch(() => {});
-      return jsonResponse({ ok: true });
+      return jsonResponse({ ok: true, count: markedCount });
     }
 
     if (action === 'create-fee') {
       if (!hasPermission(session, 'fees')) return jsonResponse({ error: 'Forbidden' }, 403);
       const { student_id, batch_id, title, amount_due, amount_paid, due_date, receipt_no, payment_method, notes } = body ?? {};
-      if (!UUID_RE.test(String(student_id || '')) || !title) {
+      if (!UUID_RE.test(String(student_id || '')) || !String(title || '').trim()) {
         return jsonResponse({ error: 'student_id and title are required' }, 400);
       }
-      const due = Math.max(0, Number(amount_due || 0));
-      const paid = Math.max(0, Number(amount_paid || 0));
-      const status = paid >= due && due > 0 ? 'paid' : paid > 0 ? 'partial' : 'pending';
+      const due = parseNonNegNumber(amount_due ?? 0);
+      const paid = parseNonNegNumber(amount_paid ?? 0);
+      if (due === null || paid === null) {
+        return jsonResponse({ error: 'Fee amounts must be valid non-negative numbers' }, 400);
+      }
+      if (due_date && !DATE_RE.test(String(due_date))) {
+        return jsonResponse({ error: 'Due date must be YYYY-MM-DD' }, 400);
+      }
+      const stuRes = await query(`SELECT id, batch_id FROM students WHERE id = $1`, [student_id]);
+      if (!stuRes.rows[0]) return jsonResponse({ error: 'Student not found' }, 404);
+
+      const resolvedBatch = batch_id && UUID_RE.test(batch_id) ? batch_id : stuRes.rows[0].batch_id || null;
+      const status =
+        due > 0 && paid >= due ? 'paid' : paid > 0 ? 'partial' : due === 0 ? 'paid' : 'pending';
       const { rows } = await query(
         `INSERT INTO fee_records (student_id, batch_id, title, amount_due, amount_paid, due_date, status, receipt_no, payment_method, paid_at, notes, updated_by)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          RETURNING *`,
         [
           student_id,
-          batch_id && UUID_RE.test(batch_id) ? batch_id : null,
-          String(title).trim(),
+          resolvedBatch,
+          String(title).trim().slice(0, 140),
           due,
           paid,
           due_date || null,
           status,
-          String(receipt_no || ''),
-          String(payment_method || ''),
+          String(receipt_no || '').trim().slice(0, 80),
+          String(payment_method || '').trim().slice(0, 60),
           paid > 0 ? new Date().toISOString() : null,
-          String(notes || ''),
+          String(notes || '').trim().slice(0, 500),
           session.admin_id,
         ]
       );
+      await writeAuditLog({
+        admin_id: session.admin_id,
+        admin_email: session.email,
+        action: 'insert',
+        table_name: 'fee_records',
+        record_id: rows[0]?.id || null,
+        details: { student_id, amount_due: due, amount_paid: paid, status },
+      }).catch(() => {});
       return jsonResponse({ fee: rows[0] }, 201);
     }
 
@@ -407,13 +597,13 @@ export async function POST(req: NextRequest) {
       if (!hasPermission(session, 'parents')) return jsonResponse({ error: 'Forbidden' }, 403);
       if (action === 'create-parent') {
         const phone = String(body.phone || '').replace(/\D/g, '').slice(-10);
-        if (phone.length !== 10) return jsonResponse({ error: 'Valid 10-digit parent mobile required' }, 400);
+        if (!/^[6-9]\d{9}$/.test(phone)) return jsonResponse({ error: 'Valid 10-digit Indian parent mobile required' }, 400);
         const { rows } = await query(
           `INSERT INTO parents (full_name, phone, email, status)
            VALUES ($1, $2, $3, 'active')
            ON CONFLICT (phone) DO UPDATE SET full_name = EXCLUDED.full_name, email = EXCLUDED.email
            RETURNING *`,
-          [String(body.full_name || 'Parent / Guardian').trim(), phone, String(body.email || '').trim()]
+          [String(body.full_name || 'Parent / Guardian').trim().slice(0, 120), phone, String(body.email || '').trim().slice(0, 200)]
         );
         return jsonResponse({ parent: rows[0] }, 201);
       }
@@ -424,9 +614,61 @@ export async function POST(req: NextRequest) {
       await query(
         `INSERT INTO parent_students (parent_id, student_id, relationship)
          VALUES ($1, $2, $3) ON CONFLICT (parent_id, student_id) DO UPDATE SET relationship = EXCLUDED.relationship`,
-        [parent_id, student_id, String(relationship || 'Guardian')]
+        [parent_id, student_id, String(relationship || 'Guardian').trim().slice(0, 60)]
       );
       return jsonResponse({ ok: true });
+    }
+
+    if (action === 'create-assignment') {
+      if (!hasPermission(session, 'assignments')) return jsonResponse({ error: 'Forbidden' }, 403);
+      const { batch_id, subject, title, description, attachment_url, due_date, max_marks, published } = body ?? {};
+      if (!String(title || '').trim()) {
+        return jsonResponse({ error: 'Assignment title is required' }, 400);
+      }
+      let targetBatch: string | null = null;
+      if (batch_id && String(batch_id).trim()) {
+        if (!UUID_RE.test(String(batch_id))) return jsonResponse({ error: 'Invalid batch_id' }, 400);
+        targetBatch = String(batch_id);
+      }
+      if (!isSuper) {
+        const allowed = await getTeacherBatchIds(session.admin_id);
+        if (!targetBatch || !allowed.includes(targetBatch)) {
+          return jsonResponse({ error: 'Teachers must select one of their assigned batches' }, 403);
+        }
+      }
+      const safeUrl = sanitizeUrl(attachment_url);
+      if (attachment_url && String(attachment_url).trim() && !safeUrl) {
+        return jsonResponse({ error: 'Attachment URL must be https://, http://, or /api/uploads/...' }, 400);
+      }
+      if (due_date && !DATE_RE.test(String(due_date))) {
+        return jsonResponse({ error: 'Due date must be YYYY-MM-DD' }, 400);
+      }
+      const marks = parseNonNegNumber(max_marks ?? 10);
+      const { rows } = await query(
+        `INSERT INTO assignments (batch_id, subject, title, description, attachment_url, due_date, max_marks, created_by, published)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+         RETURNING *`,
+        [
+          targetBatch,
+          String(subject || '').trim().slice(0, 100),
+          String(title).trim().slice(0, 200),
+          String(description || '').trim().slice(0, 3000),
+          safeUrl,
+          due_date || null,
+          marks === null || marks === 0 ? 10 : marks,
+          session.admin_id,
+          published !== false,
+        ]
+      );
+      await writeAuditLog({
+        admin_id: session.admin_id,
+        admin_email: session.email,
+        action: 'insert',
+        table_name: 'assignments',
+        record_id: rows[0]?.id || null,
+        details: { batch_id: targetBatch, title: rows[0]?.title },
+      }).catch(() => {});
+      return jsonResponse({ assignment: rows[0] }, 201);
     }
 
     if (action === 'answer-doubt') {
@@ -435,10 +677,19 @@ export async function POST(req: NextRequest) {
       if (!UUID_RE.test(String(id || '')) || !String(answer || '').trim()) {
         return jsonResponse({ error: 'Doubt id and answer are required' }, 400);
       }
+      const existingRes = await query(`SELECT id, batch_id FROM doubts WHERE id = $1`, [id]);
+      const existing = existingRes.rows[0];
+      if (!existing) return jsonResponse({ error: 'Doubt not found' }, 404);
+      if (!isSuper && existing.batch_id) {
+        const allowed = await getTeacherBatchIds(session.admin_id);
+        if (!allowed.includes(existing.batch_id)) {
+          return jsonResponse({ error: 'Forbidden: doubt belongs to another batch' }, 403);
+        }
+      }
       const { rows } = await query(
         `UPDATE doubts SET answer = $1, answered_by = $2, status = $3, answered_at = NOW()
          WHERE id = $4 RETURNING *`,
-        [String(answer).trim(), session.admin_id, status === 'closed' ? 'closed' : 'answered', id]
+        [String(answer).trim().slice(0, 3000), session.admin_id, status === 'closed' ? 'closed' : 'answered', id]
       );
       return jsonResponse({ doubt: rows[0] });
     }
@@ -447,11 +698,36 @@ export async function POST(req: NextRequest) {
       if (!hasPermission(session, 'assignments')) return jsonResponse({ error: 'Forbidden' }, 403);
       const { id, score, feedback, status } = body ?? {};
       if (!UUID_RE.test(String(id || ''))) return jsonResponse({ error: 'Invalid submission id' }, 400);
+
+      const subCheck = await query(
+        `SELECT sub.id, a.batch_id, a.created_by, a.max_marks
+         FROM assignment_submissions sub
+         JOIN assignments a ON sub.assignment_id = a.id
+         WHERE sub.id = $1`,
+        [id]
+      );
+      const subRow = subCheck.rows[0];
+      if (!subRow) return jsonResponse({ error: 'Submission not found' }, 404);
+      if (!isSuper) {
+        const allowed = await getTeacherBatchIds(session.admin_id);
+        if (subRow.created_by !== session.admin_id && (!subRow.batch_id || !allowed.includes(subRow.batch_id))) {
+          return jsonResponse({ error: 'Forbidden: submission belongs to another batch' }, 403);
+        }
+      }
+
+      let parsedScore: number | null = null;
+      if (score !== '' && score !== null && score !== undefined) {
+        parsedScore = parseNonNegNumber(score);
+        if (parsedScore === null) {
+          return jsonResponse({ error: 'Score must be a valid non-negative number' }, 400);
+        }
+      }
+
       const { rows } = await query(
         `UPDATE assignment_submissions SET score = $1, feedback = $2, status = $3 WHERE id = $4 RETURNING *`,
         [
-          score === '' || score === null || score === undefined ? null : Number(score),
-          String(feedback || ''),
+          parsedScore,
+          String(feedback || '').trim().slice(0, 1500),
           ['submitted', 'reviewed', 'resubmit'].includes(status) ? status : 'reviewed',
           id,
         ]
@@ -465,26 +741,36 @@ export async function POST(req: NextRequest) {
       if (!UUID_RE.test(String(student_id || '')) || !String(message || '').trim()) {
         return jsonResponse({ error: 'student_id and message are required' }, 400);
       }
+      const stuRes = await query(`SELECT id, batch_id FROM students WHERE id = $1`, [student_id]);
+      const student = stuRes.rows[0];
+      if (!student) return jsonResponse({ error: 'Student not found' }, 404);
+      if (!isSuper) {
+        const allowed = await getTeacherBatchIds(session.admin_id);
+        if (!student.batch_id || !allowed.includes(student.batch_id)) {
+          return jsonResponse({ error: 'Forbidden: student is outside your assigned batches' }, 403);
+        }
+      }
+      const resolvedBatch = batch_id && UUID_RE.test(batch_id) ? batch_id : student.batch_id || null;
       const { rows } = await query(
         `INSERT INTO student_feedback (student_id, teacher_id, batch_id, category, message)
          VALUES ($1, $2, $3, $4, $5) RETURNING *`,
         [
           student_id,
           session.admin_id,
-          batch_id && UUID_RE.test(batch_id) ? batch_id : null,
+          resolvedBatch,
           ['academic', 'behaviour', 'attendance', 'appreciation', 'reminder'].includes(category) ? category : 'academic',
-          String(message).trim(),
+          String(message).trim().slice(0, 2000),
         ]
       );
       return jsonResponse({ feedback: rows[0] }, 201);
     }
 
     if (action === 'send-notification') {
-      if (session.role !== 'superadmin' && !hasPermission(session, 'announcements')) {
+      if (!isSuper && !hasPermission(session, 'announcements')) {
         return jsonResponse({ error: 'Forbidden' }, 403);
       }
       const { recipient_type, recipient_id, title, body: msgBody, category } = body ?? {};
-      if (!['student', 'parent', 'teacher', 'all'].includes(recipient_type) || !title) {
+      if (!['student', 'parent', 'teacher', 'all'].includes(recipient_type) || !String(title || '').trim()) {
         return jsonResponse({ error: 'recipient_type and title are required' }, 400);
       }
       const { rows } = await query(
@@ -493,11 +779,19 @@ export async function POST(req: NextRequest) {
         [
           recipient_type,
           recipient_id && UUID_RE.test(recipient_id) ? recipient_id : null,
-          String(title).trim(),
-          String(msgBody || '').trim(),
-          String(category || 'general'),
+          String(title).trim().slice(0, 200),
+          String(msgBody || '').trim().slice(0, 2000),
+          String(category || 'general').trim().slice(0, 60),
         ]
       );
+      await writeAuditLog({
+        admin_id: session.admin_id,
+        admin_email: session.email,
+        action: 'insert',
+        table_name: 'notifications',
+        record_id: rows[0]?.id || null,
+        details: { recipient_type, title: rows[0]?.title },
+      }).catch(() => {});
       return jsonResponse({ notification: rows[0] }, 201);
     }
 
@@ -512,11 +806,12 @@ export async function PATCH(req: NextRequest) {
     const session = await requireStaff(req);
     if (!session) return jsonResponse({ error: 'Unauthorized' }, 401);
 
+    const isSuper = session.role === 'superadmin';
     const body = await req.json().catch(() => ({}));
     const { action, id } = body ?? {};
 
     if (action === 'update-staff') {
-      if (session.role !== 'superadmin') return jsonResponse({ error: 'Superadmin only' }, 403);
+      if (!isSuper) return jsonResponse({ error: 'Superadmin only' }, 403);
       const updated = await updateStaffAccount(id, body);
       await writeAuditLog({
         admin_id: session.admin_id,
@@ -524,33 +819,81 @@ export async function PATCH(req: NextRequest) {
         action: 'update',
         table_name: 'admin_credentials',
         record_id: id,
-        details: { role: body.role, is_active: body.is_active },
+        details: { role: body.role, is_active: body.is_active, updated_permissions: Array.isArray(body.permissions) },
       }).catch(() => {});
       return jsonResponse({ staff: updated });
+    }
+
+    if (action === 'assign-batch-teacher') {
+      if (!isSuper) return jsonResponse({ error: 'Superadmin only' }, 403);
+      const { batch_id, teacher_id } = body ?? {};
+      if (!UUID_RE.test(String(batch_id || ''))) return jsonResponse({ error: 'Invalid batch_id' }, 400);
+      const tid = teacher_id && UUID_RE.test(String(teacher_id)) ? String(teacher_id) : null;
+      const { rows } = await query(
+        `UPDATE batches SET teacher_id = $1 WHERE id = $2 RETURNING id, name, teacher_id`,
+        [tid, batch_id]
+      );
+      if (!rows[0]) return jsonResponse({ error: 'Batch not found' }, 404);
+      if (tid) {
+        await query(
+          `INSERT INTO teacher_batches (teacher_id, batch_id) VALUES ($1, $2) ON CONFLICT DO NOTHING`,
+          [tid, batch_id]
+        ).catch(() => {});
+      }
+      await writeAuditLog({
+        admin_id: session.admin_id,
+        admin_email: session.email,
+        action: 'update',
+        table_name: 'batches',
+        record_id: batch_id,
+        details: { teacher_id: tid },
+      }).catch(() => {});
+      return jsonResponse({ batch: rows[0] });
     }
 
     if (action === 'update-fee') {
       if (!hasPermission(session, 'fees')) return jsonResponse({ error: 'Forbidden' }, 403);
       if (!UUID_RE.test(String(id || ''))) return jsonResponse({ error: 'Invalid fee id' }, 400);
-      const due = Math.max(0, Number(body.amount_due || 0));
-      const paid = Math.max(0, Number(body.amount_paid || 0));
+      const due = parseNonNegNumber(body.amount_due ?? 0);
+      const paid = parseNonNegNumber(body.amount_paid ?? 0);
+      if (due === null || paid === null) {
+        return jsonResponse({ error: 'Fee amounts must be valid non-negative numbers' }, 400);
+      }
       const status =
         body.status && ['pending', 'partial', 'paid', 'overdue'].includes(body.status)
           ? body.status
-          : paid >= due && due > 0
+          : due > 0 && paid >= due
             ? 'paid'
             : paid > 0
               ? 'partial'
               : 'pending';
       const { rows } = await query(
         `UPDATE fee_records
-         SET amount_due = $1, amount_paid = $2, status = $3,
+         SET amount_due = $1::numeric, amount_paid = $2::numeric, status = $3,
              receipt_no = $4, payment_method = $5, notes = $6,
-             paid_at = CASE WHEN $2 > 0 THEN COALESCE(paid_at, NOW()) ELSE paid_at END,
+             paid_at = CASE WHEN $2::numeric > 0 THEN COALESCE(paid_at, NOW()) ELSE paid_at END,
              updated_by = $7
          WHERE id = $8 RETURNING *`,
-        [due, paid, status, String(body.receipt_no || ''), String(body.payment_method || ''), String(body.notes || ''), session.admin_id, id]
+        [
+          due,
+          paid,
+          status,
+          String(body.receipt_no || '').trim().slice(0, 80),
+          String(body.payment_method || '').trim().slice(0, 60),
+          String(body.notes || '').trim().slice(0, 500),
+          session.admin_id,
+          id,
+        ]
       );
+      if (!rows[0]) return jsonResponse({ error: 'Fee record not found' }, 404);
+      await writeAuditLog({
+        admin_id: session.admin_id,
+        admin_email: session.email,
+        action: 'update',
+        table_name: 'fee_records',
+        record_id: id,
+        details: { amount_due: due, amount_paid: paid, status },
+      }).catch(() => {});
       return jsonResponse({ fee: rows[0] });
     }
 
@@ -565,27 +908,57 @@ export async function DELETE(req: NextRequest) {
     const session = await requireStaff(req);
     if (!session) return jsonResponse({ error: 'Unauthorized' }, 401);
 
+    const isSuper = session.role === 'superadmin';
     const type = req.nextUrl.searchParams.get('type');
     const id = req.nextUrl.searchParams.get('id') || '';
     if (!UUID_RE.test(id)) return jsonResponse({ error: 'Invalid id' }, 400);
 
     if (type === 'fee' && hasPermission(session, 'fees')) {
       await query(`DELETE FROM fee_records WHERE id = $1`, [id]);
+      await writeAuditLog({
+        admin_id: session.admin_id,
+        admin_email: session.email,
+        action: 'delete',
+        table_name: 'fee_records',
+        record_id: id,
+        details: {},
+      }).catch(() => {});
       return jsonResponse({ ok: true });
     }
-    if (type === 'parent' && session.role === 'superadmin') {
+    if (type === 'assignment' && hasPermission(session, 'assignments')) {
+      const checkRes = await query(`SELECT id, batch_id, created_by FROM assignments WHERE id = $1`, [id]);
+      const asn = checkRes.rows[0];
+      if (!asn) return jsonResponse({ error: 'Assignment not found' }, 404);
+      if (!isSuper) {
+        const allowed = await getTeacherBatchIds(session.admin_id);
+        if (asn.created_by !== session.admin_id && (!asn.batch_id || !allowed.includes(asn.batch_id))) {
+          return jsonResponse({ error: 'Forbidden for this assignment' }, 403);
+        }
+      }
+      await query(`DELETE FROM assignments WHERE id = $1`, [id]);
+      await writeAuditLog({
+        admin_id: session.admin_id,
+        admin_email: session.email,
+        action: 'delete',
+        table_name: 'assignments',
+        record_id: id,
+        details: {},
+      }).catch(() => {});
+      return jsonResponse({ ok: true });
+    }
+    if (type === 'parent' && isSuper) {
       await query(`DELETE FROM parents WHERE id = $1`, [id]);
       return jsonResponse({ ok: true });
     }
-    if (type === 'notification' && session.role === 'superadmin') {
+    if (type === 'notification' && isSuper) {
       await query(`DELETE FROM notifications WHERE id = $1`, [id]);
       return jsonResponse({ ok: true });
     }
-    if (type === 'doubt' && session.role === 'superadmin') {
+    if (type === 'doubt' && isSuper) {
       await query(`DELETE FROM doubts WHERE id = $1`, [id]);
       return jsonResponse({ ok: true });
     }
-    if (type === 'feedback' && session.role === 'superadmin') {
+    if (type === 'feedback' && isSuper) {
       await query(`DELETE FROM student_feedback WHERE id = $1`, [id]);
       return jsonResponse({ ok: true });
     }

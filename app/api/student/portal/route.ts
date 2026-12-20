@@ -8,6 +8,14 @@ export const dynamic = 'force-dynamic';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function sanitizeSubmissionUrl(raw: unknown): string {
+  const val = String(raw || '').trim();
+  if (!val) return '';
+  if (val.startsWith('/api/uploads/')) return val.slice(0, 500);
+  if (/^https?:\/\//i.test(val)) return val.slice(0, 500);
+  return '';
+}
+
 export async function OPTIONS() {
   return optionsResponse();
 }
@@ -41,6 +49,26 @@ export async function POST(req: NextRequest) {
       if (!UUID_RE.test(String(assignment_id || ''))) {
         return jsonResponse({ error: 'Invalid assignment ID' }, 400);
       }
+      const studentBatchId = (student as any).batch_id || null;
+      const asnRes = await query(
+        `SELECT id, batch_id, published FROM assignments WHERE id = $1`,
+        [assignment_id]
+      );
+      const asn = asnRes.rows[0];
+      if (!asn || !asn.published) {
+        return jsonResponse({ error: 'Assignment not found or unavailable' }, 404);
+      }
+      if (asn.batch_id && asn.batch_id !== studentBatchId) {
+        return jsonResponse({ error: 'This assignment is not assigned to your batch' }, 403);
+      }
+      const safeFileUrl = sanitizeSubmissionUrl(file_url);
+      if (file_url && String(file_url).trim() && !safeFileUrl) {
+        return jsonResponse({ error: 'File URL must be an https://, http://, or uploaded SSC link' }, 400);
+      }
+      const cleanText = String(submission_text || '').trim().slice(0, 4000);
+      if (!cleanText && !safeFileUrl) {
+        return jsonResponse({ error: 'Enter your answer or attach a valid link' }, 400);
+      }
       const { rows } = await query(
         `INSERT INTO assignment_submissions (assignment_id, student_id, submission_text, file_url, status, submitted_at)
          VALUES ($1, $2, $3, $4, 'submitted', NOW())
@@ -50,7 +78,7 @@ export async function POST(req: NextRequest) {
                        status = 'submitted',
                        submitted_at = NOW()
          RETURNING *`,
-        [assignment_id, student.id, String(submission_text || '').trim(), String(file_url || '').trim()]
+        [assignment_id, student.id, cleanText, safeFileUrl]
       );
       return jsonResponse({ submission: rows[0] });
     }
@@ -80,7 +108,10 @@ export async function POST(req: NextRequest) {
       return jsonResponse(res);
     }
 
-    if (action === 'mark-notification-read' && UUID_RE.test(String(body?.id || ''))) {
+    if (action === 'mark-notification-read') {
+      if (!UUID_RE.test(String(body?.id || ''))) {
+        return jsonResponse({ error: 'Invalid notification ID' }, 400);
+      }
       await query(
         `UPDATE notifications SET is_read = true
          WHERE id = $1 AND recipient_type = 'student' AND recipient_id = $2`,

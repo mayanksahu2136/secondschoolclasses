@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { query, withTransaction } from '@/lib/db';
-import { verifyAdminSession, writeAuditLog } from '@/lib/queries';
+import { ApiError, verifyAdminSession, writeAuditLog } from '@/lib/queries';
 import { hasPermission } from '@/lib/rbac';
 import { getAdminTokenFromReq, handleApiError, jsonResponse, optionsResponse } from '@/lib/http';
 
@@ -174,6 +174,15 @@ export async function POST(req: NextRequest) {
         `UPDATE tests SET is_closed = $1 WHERE id = $2 RETURNING id, is_closed`,
         [isClosed, testId]
       );
+      if (!rows[0]) return jsonResponse({ error: 'Test not found' }, 404);
+      await writeAuditLog({
+        admin_id: auth.admin_id,
+        admin_email: auth.email,
+        action: 'update',
+        table_name: 'tests',
+        record_id: testId,
+        details: { is_closed: isClosed },
+      }).catch(() => {});
       return jsonResponse({ test: rows[0] });
     }
 
@@ -187,6 +196,8 @@ export async function POST(req: NextRequest) {
         return jsonResponse({ error: 'Maximum 200 questions per import batch' }, 400);
       }
       const inserted = await withTransaction(async (client) => {
+        const existsRes = await client.query(`SELECT id FROM tests WHERE id = $1`, [testId]);
+        if (!existsRes.rows[0]) throw new ApiError(404, 'Test not found');
         const maxRes = await client.query(
           `SELECT COALESCE(MAX(sort_order), 0)::int AS m FROM questions WHERE test_id = $1`,
           [testId]
@@ -201,7 +212,7 @@ export async function POST(req: NextRequest) {
           const d = String(item?.option_d || '').trim();
           const corr = Number(item?.correct_option);
           if (!text || !a || !b || !c || !d || ![1, 2, 3, 4].includes(corr)) {
-            throw new Error(`Invalid question row: "${text.slice(0, 40) || 'empty'}" — all 4 options and correct_option (1-4) are required.`);
+            throw new ApiError(400, `Invalid question row: "${text.slice(0, 40) || 'empty'}" — all 4 options and correct_option (1-4) are required.`);
           }
           const marks = Math.max(0.25, Number(item?.marks) || 1);
           const neg = Math.max(0, Number(item?.negative_marks) || 0);
@@ -256,13 +267,16 @@ export async function POST(req: NextRequest) {
         return jsonResponse({ error: 'Valid testId and questionIds[] required' }, 400);
       }
       const count = await withTransaction(async (client) => {
+        const existsRes = await client.query(`SELECT id FROM tests WHERE id = $1`, [testId]);
+        if (!existsRes.rows[0]) throw new ApiError(404, 'Test not found');
         const maxRes = await client.query(
           `SELECT COALESCE(MAX(sort_order), 0)::int AS m FROM questions WHERE test_id = $1`,
           [testId]
         );
         let order = Number(maxRes.rows[0]?.m || 0) + 1;
+        let copiedCount = 0;
         for (const qid of questionIds) {
-          await client.query(
+          const ins = await client.query(
             `INSERT INTO questions (
                test_id, question_text, option_a, option_b, option_c, option_d,
                correct_option, marks, negative_marks, explanation, image_url, subject, topic, sort_order
@@ -272,13 +286,22 @@ export async function POST(req: NextRequest) {
              FROM questions WHERE id = $3`,
             [testId, order++, qid]
           );
+          copiedCount += ins.rowCount || 0;
         }
         await client.query(
           `UPDATE tests SET total_marks = (SELECT COALESCE(SUM(marks), 0) FROM questions WHERE test_id = $1) WHERE id = $1`,
           [testId]
         );
-        return questionIds.length;
+        return copiedCount;
       });
+      await writeAuditLog({
+        admin_id: auth.admin_id,
+        admin_email: auth.email,
+        action: 'copy-from-bank',
+        table_name: 'questions',
+        record_id: testId,
+        details: { copied: count },
+      }).catch(() => {});
       return jsonResponse({ copied: count });
     }
 
@@ -289,6 +312,8 @@ export async function POST(req: NextRequest) {
         return jsonResponse({ error: 'Invalid reorder payload' }, 400);
       }
       await withTransaction(async (client) => {
+        const existsRes = await client.query(`SELECT id FROM tests WHERE id = $1`, [testId]);
+        if (!existsRes.rows[0]) throw new ApiError(404, 'Test not found');
         for (let i = 0; i < orderedIds.length; i++) {
           if (UUID_RE.test(orderedIds[i])) {
             await client.query(

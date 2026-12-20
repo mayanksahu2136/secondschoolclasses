@@ -58,8 +58,8 @@ export async function POST(req: NextRequest) {
       email,
       password,
       fullName,
-      phone,
       classLabel,
+      address,
       currentPassword,
       newPassword,
     } = body ?? {};
@@ -115,8 +115,8 @@ export async function POST(req: NextRequest) {
       if (!token) return jsonResponse({ error: 'Unauthorized' }, 401);
       const student = await updateStudentProfile(token, {
         full_name: fullName,
-        phone,
         class_label: classLabel,
+        address,
       });
       return jsonResponse({ ok: true, student });
     }

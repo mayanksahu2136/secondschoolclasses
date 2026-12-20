@@ -51,8 +51,8 @@ export function SectionHeading({
       <Heading
         className={
           light
-            ? 'mt-2 text-2xl font-extrabold tracking-tight text-white lg:text-4xl'
-            : 'mt-2 text-2xl font-extrabold tracking-tight text-foreground lg:text-4xl'
+            ? 'mt-2 font-display text-2xl font-semibold tracking-tight text-white lg:text-4xl'
+            : 'mt-2 font-display text-2xl font-semibold tracking-tight text-foreground lg:text-4xl'
         }
       >
         {title}

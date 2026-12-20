@@ -194,7 +194,7 @@ export async function getExistingAttempt(testId: string, studentName: string, st
       `SELECT id, status FROM test_attempts
        WHERE test_id = $1
          AND status <> 'expired'
-         AND (lower(student_name) = lower($2) OR student_user_id = $3)
+         AND (student_user_id = $3 OR (student_user_id IS NULL AND lower(student_name) = lower($2)))
        LIMIT 1`,
       [testId, studentName, studentUserId]
     );
@@ -892,7 +892,7 @@ export async function adminGetEmail(token: string) {
 
 /* ---------- Admin: student management (never selects password_hash) ---------- */
 
-export async function adminListStudents(filters?: { search?: string; status?: string }) {
+export async function adminListStudents(filters?: { search?: string; status?: string; approval_status?: string }) {
   let sql = `
     SELECT s.id,
            s.email,
@@ -911,7 +911,7 @@ export async function adminListStudents(filters?: { search?: string; status?: st
            s.updated_at,
            b.name AS batch_name,
            (SELECT count(*)::int FROM student_enrollments e WHERE e.student_id = s.id AND e.status = 'active') AS enrollment_count,
-           (SELECT count(*)::int FROM test_attempts a WHERE a.student_user_id = s.id OR lower(a.student_name) = lower(s.full_name)) AS attempt_count
+           (SELECT count(*)::int FROM test_attempts a WHERE a.student_user_id = s.id OR (a.student_user_id IS NULL AND lower(a.student_name) = lower(s.full_name))) AS attempt_count
     FROM students s
     LEFT JOIN batches b ON s.batch_id = b.id
   `;
@@ -922,11 +922,15 @@ export async function adminListStudents(filters?: { search?: string; status?: st
     params.push(filters.status);
     conds.push(`s.status = $${params.length}`);
   }
+  if (filters?.approval_status && ['pending', 'approved', 'rejected'].includes(filters.approval_status)) {
+    params.push(filters.approval_status);
+    conds.push(`s.approval_status = $${params.length}`);
+  }
   if (filters?.search?.trim()) {
     const q = `%${filters.search.trim()}%`;
-    params.push(q, q, q, q, q);
+    params.push(q, q, q, q, q, q);
     conds.push(
-      `(s.full_name ILIKE $${params.length - 4} OR s.email ILIKE $${params.length - 3} OR s.phone ILIKE $${params.length - 2} OR s.guardian_phone ILIKE $${params.length - 1} OR s.class_label ILIKE $${params.length})`
+      `(s.full_name ILIKE $${params.length - 5} OR s.email ILIKE $${params.length - 4} OR s.phone ILIKE $${params.length - 3} OR s.guardian_phone ILIKE $${params.length - 2} OR s.class_label ILIKE $${params.length - 1} OR s.roll_number ILIKE $${params.length})`
     );
   }
   if (conds.length > 0) sql += ` WHERE ${conds.join(' AND ')}`;
@@ -948,7 +952,7 @@ export async function adminGetStudentDetails(studentId: string) {
   const student = rows[0];
   if (!student) throw new ApiError(404, 'Student not found');
 
-  const [enrollments, attempts, courses] = await Promise.all([
+  const [enrollments, attempts, courses, batches] = await Promise.all([
     query(
       `SELECT e.id, e.student_id, e.course_id, e.status, e.notes, e.enrolled_at,
               c.title AS course_title, c.slug AS course_slug, c.grades AS course_grades, c.mode AS course_mode
@@ -960,6 +964,7 @@ export async function adminGetStudentDetails(studentId: string) {
     ),
     getStudentAttempts(studentId, student.full_name),
     query(`SELECT id, title, grades, mode FROM courses ORDER BY sort_order ASC, title ASC`),
+    query(`SELECT id, name, class_label, mode FROM batches WHERE status IN ('active','upcoming') ORDER BY name ASC`),
   ]);
 
   return {
@@ -967,6 +972,7 @@ export async function adminGetStudentDetails(studentId: string) {
     enrollments: enrollments.rows,
     attempts,
     courses: courses.rows,
+    batches: batches.rows,
   };
 }
 
@@ -1313,7 +1319,7 @@ export async function getStudentAttempts(studentUserId: string, studentName?: st
      FROM test_attempts a
      LEFT JOIN tests t ON a.test_id = t.id
      WHERE a.student_user_id = $1
-        OR ($2::text IS NOT NULL AND $2 <> '' AND lower(a.student_name) = lower($2))
+        OR (a.student_user_id IS NULL AND $2::text IS NOT NULL AND $2 <> '' AND lower(a.student_name) = lower($2))
      ORDER BY a.created_at DESC
      LIMIT 100`,
     [studentUserId, studentName || null]
@@ -1453,23 +1459,25 @@ export async function verifyStudentSession(token: string) {
 
 export async function updateStudentProfile(
   token: string,
-  data: { full_name?: string; phone?: string; class_label?: string }
+  data: { full_name?: string; phone?: string; class_label?: string; address?: string }
 ) {
   const student = await verifyStudentSession(token);
   if (!student) throw new ApiError(401, 'Session expired');
 
   const fullName = typeof data.full_name === 'string' && data.full_name.trim().length >= 2
-    ? data.full_name.trim()
+    ? data.full_name.trim().slice(0, 120)
     : student.full_name;
-  const phone = typeof data.phone === 'string' ? data.phone.trim() : student.phone;
-  const classLabel = typeof data.class_label === 'string' ? data.class_label.trim() : student.class_label;
+  const classLabel = typeof data.class_label === 'string' ? data.class_label.trim().slice(0, 60) : student.class_label;
+  const address = typeof data.address === 'string' ? data.address.trim().slice(0, 400) : student.address;
 
+  // Registered login mobile (phone) is intentionally immutable via self-service
+  // to prevent OTP account takeover / duplicate login-number collisions.
   const { rows } = await query(
     `UPDATE students
-     SET full_name = $1, phone = $2, class_label = $3
+     SET full_name = $1, class_label = $2, address = $3
      WHERE id = $4
-     RETURNING id, email, full_name, phone, class_label, status`,
-    [fullName, phone, classLabel, student.id]
+     RETURNING id, email, full_name, phone, class_label, guardian_name, guardian_phone, roll_number, batch_id, approval_status, address, status`,
+    [fullName, classLabel, address, student.id]
   );
   return rows[0];
 }

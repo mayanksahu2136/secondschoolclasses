@@ -90,6 +90,11 @@ export function createRateLimiter(limit: number, windowMs: number) {
   const hits = new Map<string, { count: number; reset: number }>();
   return function isRateLimited(key: string): boolean {
     const now = Date.now();
+    if (hits.size > 1000) {
+      hits.forEach((v, k) => {
+        if (now > v.reset) hits.delete(k);
+      });
+    }
     const entry = hits.get(key);
     if (!entry || now > entry.reset) {
       hits.set(key, { count: 1, reset: now + windowMs });

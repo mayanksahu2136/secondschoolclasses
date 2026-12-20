@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -36,7 +36,7 @@ export default function ParentDashboardPage() {
   const [selectedChildId, setSelectedChildId] = useState('');
   const [error, setError] = useState('');
 
-  const load = async (childId?: string) => {
+  const load = useCallback(async (childId?: string) => {
     try {
       const qs = childId ? `?studentId=${encodeURIComponent(childId)}` : '';
       const res = await fetch(`/api/parent${qs}`, { credentials: 'same-origin' });
@@ -51,12 +51,21 @@ export default function ParentDashboardPage() {
     } catch (e: any) {
       setError(e.message);
     }
-  };
+  }, [router]);
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [load]);
+
+  const markNotifRead = async (id: string) => {
+    await fetch('/api/parent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify({ action: 'mark-notification-read', id }),
+    }).catch(() => {});
+    await load(selectedChildId || undefined);
+  };
 
   const logout = async () => {
     await fetch('/api/parent', {
@@ -221,14 +230,18 @@ export default function ParentDashboardPage() {
                   ) : (
                     <table className="w-full min-w-[420px] text-left text-xs">
                       <thead className="border-b uppercase text-muted-foreground">
-                        <tr><th className="py-2 pr-2">Title</th><th className="py-2 pr-2">Due</th><th className="py-2 pr-2">Paid</th><th className="py-2">Status</th></tr>
+                        <tr><th className="py-2 pr-2">Title</th><th className="py-2 pr-2">Due</th><th className="py-2 pr-2">Paid</th><th className="py-2 pr-2">Receipt</th><th className="py-2">Status</th></tr>
                       </thead>
                       <tbody className="divide-y">
                         {data.fees.map((f: any) => (
                           <tr key={f.id}>
-                            <td className="py-2 pr-2 font-bold">{f.title}</td>
-                            <td className="py-2 pr-2">₹{f.amount_due}</td>
-                            <td className="py-2 pr-2 text-success font-semibold">₹{f.amount_paid}</td>
+                            <td className="py-2 pr-2">
+                              <p className="font-bold">{f.title}</p>
+                              {f.due_date && <p className="text-[10px] text-muted-foreground">Due {String(f.due_date).slice(0, 10)}</p>}
+                            </td>
+                            <td className="py-2 pr-2">₹{Number(f.amount_due).toLocaleString('en-IN')}</td>
+                            <td className="py-2 pr-2 text-success font-semibold">₹{Number(f.amount_paid).toLocaleString('en-IN')}</td>
+                            <td className="py-2 pr-2 text-muted-foreground">{f.receipt_no || '—'}{f.payment_method ? ` (${f.payment_method})` : ''}</td>
                             <td className="py-2 capitalize">{f.status}</td>
                           </tr>
                         ))}
@@ -281,14 +294,38 @@ export default function ParentDashboardPage() {
                   {(data.notifications || []).length === 0 ? (
                     <p className="text-muted-foreground">No new notifications.</p>
                   ) : data.notifications.map((n: any) => (
-                    <div key={n.id} className="rounded-lg border p-2.5">
-                      <p className="font-bold">{n.title}</p>
-                      <p className="text-muted-foreground">{n.body}</p>
+                    <div key={n.id} className="flex items-start justify-between gap-2 rounded-lg border p-2.5">
+                      <div>
+                        <p className="font-bold">{n.title}</p>
+                        <p className="text-muted-foreground">{n.body}</p>
+                      </div>
+                      {!n.is_read && n.recipient_type === 'parent' && (
+                        <button
+                          type="button"
+                          onClick={() => markNotifRead(n.id)}
+                          className="shrink-0 text-[11px] font-semibold text-secondary hover:underline"
+                        >
+                          Mark read
+                        </button>
+                      )}
                     </div>
                   ))}
                 </CardContent>
               </Card>
             </div>
+            <Card>
+              <CardHeader><CardTitle className="flex items-center gap-2 text-base"><CheckSquare className="h-4 w-4 text-success" /> Recent Attendance History</CardTitle></CardHeader>
+              <CardContent className="max-h-60 space-y-1.5 overflow-y-auto text-xs">
+                {(data.attendance || []).length === 0 ? (
+                  <p className="text-muted-foreground">No attendance records marked yet.</p>
+                ) : data.attendance.slice(0, 20).map((r: any, idx: number) => (
+                  <div key={idx} className="flex items-center justify-between rounded-lg border px-3 py-2">
+                    <span>{new Date(r.attendance_date).toLocaleDateString('en-IN')}{r.remarks ? ` · ${r.remarks}` : ''}</span>
+                    <span className={`font-bold capitalize ${r.status === 'present' ? 'text-success' : r.status === 'absent' ? 'text-destructive' : 'text-amber-600'}`}>{r.status}</span>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
           </>
         )}
       </main>

@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { ArrowRight, Sparkles, Users, GraduationCap, Award } from 'lucide-react';
@@ -38,14 +39,17 @@ export function FinalCta({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      className={cn('relative overflow-hidden bg-gradient-to-br from-primary via-slate-900 to-primary py-16 lg:py-24 text-white', className)}
+      className={cn('relative overflow-hidden bg-slate-950 py-16 text-white lg:py-24', className)}
     >
-      {/* Background decorative elements */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-gold/10 blur-3xl" />
-        <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
-        <div className="absolute top-1/2 left-0 w-72 h-72 rounded-full bg-gold/10 blur-3xl" />
-      </div>
+      {/* Atmospheric educational backdrop photograph */}
+      <Image
+        src="/images/ssc/banner-cta.jpg"
+        alt="Modern coaching classroom at dusk"
+        fill
+        sizes="100vw"
+        className="object-cover object-center opacity-35"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-primary/80 to-slate-950/90" />
 
       <div className="container-wide relative">
         <div className="mx-auto max-w-3xl text-center">
@@ -63,7 +67,7 @@ export function FinalCta({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="mt-5 text-balance text-2xl font-extrabold leading-[1.15] tracking-tight text-white lg:text-4xl"
+            className="mt-5 text-balance font-display text-2xl font-semibold leading-[1.15] tracking-tight text-white lg:text-4xl"
           >
             {title}
           </motion.h2>

@@ -5,6 +5,7 @@ import { Phone, Mail, MapPin, Clock, ArrowRight, Sparkles, Users, CheckCircle2, 
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
+import { PageHero } from '@/components/site/page-hero';
 import { Reveal } from '@/components/site/reveal';
 import { EnquiryForm } from '@/components/site/enquiry-form';
 import { getCourseBySlug, getWebsiteSettings } from '@/lib/queries';
@@ -50,46 +51,28 @@ export default async function ContactPage({
 
   return (
     <PublicShell initialSettings={settings}>
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-primary py-16 lg:py-24">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-gold/10 blur-3xl" />
-          <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
-        </div>
-        <div className="container-wide relative">
-          <MotionDiv
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-3xl"
-          >
-            <SectionHeading
-              as="h1"
-              light
-              align="left"
-              eyebrow="Contact Us"
-              title="Let&apos;s talk about your goals"
-              subtitle="Call, visit or send an enquiry - our counselling team responds within one working day."
-            />
-            <div className="mt-8 flex flex-wrap gap-4">
-              {phone && (
-                <Link href={`tel:${phone.replace(/\s/g, '')}`} className="inline-flex">
-                  <Button size="lg" variant="gold" className="gap-2">
-                    <Phone className="h-4 w-4" />
-                    Call Now
-                  </Button>
-                </Link>
-              )}
-              <Link href={`mailto:${email}`} className="inline-flex">
-                <Button size="lg" variant="outlineLight" className="gap-2">
-                  <Mail className="h-4 w-4" />
-                  Email Us
-                </Button>
-              </Link>
-            </div>
-          </MotionDiv>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Contact Us"
+        title="Let's talk about your goals"
+        subtitle="Call, visit, or send an enquiry — our counselling team responds within one working day."
+        imageSrc="/images/ssc/banner-cta.jpg"
+        imageAlt="Second School Classes campus interior"
+      >
+        {phone && (
+          <Link href={`tel:${phone.replace(/\s/g, '')}`} className="inline-flex">
+            <Button size="lg" variant="gold">
+              <Phone className="h-4 w-4" />
+              Call Now
+            </Button>
+          </Link>
+        )}
+        <Link href={`mailto:${email}`} className="inline-flex">
+          <Button size="lg" variant="outlineLight">
+            <Mail className="h-4 w-4" />
+            Email Us
+          </Button>
+        </Link>
+      </PageHero>
 
       {/* Contact Info & Form */}
       <section className="py-12 lg:py-16">

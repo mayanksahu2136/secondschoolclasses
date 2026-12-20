@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { HeartHandshake, Plus, Link2, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,14 +16,14 @@ export default function ParentsPage() {
   const [linkForm, setLinkForm] = useState({ parent_id: '', student_id: '', relationship: 'Parent' });
   const [msg, setMsg] = useState('');
 
-  const headers = (): Record<string, string> => {
+  const headers = useCallback((): Record<string, string> => {
     const t = getAdminToken();
     const h: Record<string, string> = { 'Content-Type': 'application/json' };
     if (t) h.Authorization = `Bearer ${t}`;
     return h;
-  };
+  }, []);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const [pRes, sRes] = await Promise.all([
@@ -37,9 +37,11 @@ export default function ParentsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [headers]);
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const createParent = async (e: React.FormEvent) => {
     e.preventDefault();

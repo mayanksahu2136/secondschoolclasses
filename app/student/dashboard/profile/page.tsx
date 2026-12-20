@@ -11,7 +11,17 @@ import { apiAuthGet, apiAuth, clearStudentToken, getStudentToken } from '@/compo
 
 export default function ProfilePage() {
   const router = useRouter();
-  const [user, setUser] = useState<{ email: string; name: string; phone: string; classLabel: string } | null>(null);
+  const [user, setUser] = useState<{
+    email: string;
+    name: string;
+    phone: string;
+    classLabel: string;
+    address: string;
+    rollNumber: string;
+    batchName: string;
+    guardianName: string;
+    guardianPhone: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [profileSaving, setProfileSaving] = useState(false);
@@ -33,6 +43,11 @@ export default function ProfilePage() {
           name: student.full_name || '',
           phone: student.phone || '',
           classLabel: student.class_label || '',
+          address: student.address || '',
+          rollNumber: student.roll_number || '',
+          batchName: student.batch_name || '',
+          guardianName: student.guardian_name || '',
+          guardianPhone: student.guardian_phone || '',
         });
       } else {
         clearStudentToken();
@@ -55,8 +70,8 @@ export default function ProfilePage() {
     try {
       await apiAuth('update-profile', {
         fullName: user.name,
-        phone: user.phone,
         classLabel: user.classLabel,
+        address: user.address,
       });
       setProfileMsg('Profile updated.');
     } catch (err) {
@@ -121,13 +136,14 @@ export default function ProfilePage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="prof-phone">Mobile Number</Label>
+              <Label htmlFor="prof-phone">Registered Login Mobile</Label>
               <Input
                 id="prof-phone"
                 value={user?.phone || ''}
-                onChange={(e) => user && setUser({ ...user, phone: e.target.value })}
-                placeholder="10-digit mobile"
+                disabled
+                className="bg-muted"
               />
+              <p className="text-[11px] text-muted-foreground">Contact the SSC office to update your login mobile.</p>
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="prof-class">Class</Label>
@@ -138,6 +154,33 @@ export default function ProfilePage() {
                 placeholder="e.g. Class 10"
               />
             </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="prof-roll">Roll Number</Label>
+              <Input id="prof-roll" value={user?.rollNumber || '—'} disabled className="bg-muted" />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="prof-batch">Assigned Batch</Label>
+              <Input id="prof-batch" value={user?.batchName || 'Pending allocation'} disabled className="bg-muted" />
+            </div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="prof-address">Address</Label>
+              <Input
+                id="prof-address"
+                value={user?.address || ''}
+                onChange={(e) => user && setUser({ ...user, address: e.target.value })}
+                placeholder="Your city / street address"
+              />
+            </div>
+            {(user?.guardianName || user?.guardianPhone) && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label>Registered Guardian</Label>
+                <Input
+                  value={[user?.guardianName, user?.guardianPhone].filter(Boolean).join(' · ')}
+                  disabled
+                  className="bg-muted"
+                />
+              </div>
+            )}
           </div>
 
           {profileErr && (

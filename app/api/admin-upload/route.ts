@@ -90,6 +90,14 @@ export async function POST(req: NextRequest) {
     if (spec.ext === '.jpg' && !(buf[0] === 0xff && buf[1] === 0xd8)) {
       return jsonResponse({ error: 'Invalid JPEG image content.' }, 400);
     }
+    if (
+      spec.ext === '.webp' &&
+      (buf.length < 12 ||
+        !buf.subarray(0, 4).equals(Buffer.from('RIFF')) ||
+        !buf.subarray(8, 12).equals(Buffer.from('WEBP')))
+    ) {
+      return jsonResponse({ error: 'Invalid WebP image content.' }, 400);
+    }
 
     const baseName = (file.name || 'file')
       .replace(/\.[^.]+$/, '')

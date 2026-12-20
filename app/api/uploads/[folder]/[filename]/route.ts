@@ -1,6 +1,8 @@
 import path from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
 import { readUploadedObject } from '@/lib/storage';
+import { getAdminTokenFromReq, getStudentTokenFromReq } from '@/lib/http';
+import { verifyAdminSession, verifyStudentSession } from '@/lib/queries';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,13 +14,14 @@ const MIME_BY_EXT: Record<string, string> = {
   '.webp': 'image/webp',
 };
 
+const PRIVATE_FOLDERS = new Set(['assignments']);
 const SAFE_SEGMENT = /^[a-z0-9_-]+(\.[a-z0-9]+)?$/i;
 
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: { folder: string; filename: string } }
 ) {
-  const folder = params?.folder || '';
+  const folder = (params?.folder || '').toLowerCase();
   const filename = params?.filename || '';
 
   if (!SAFE_SEGMENT.test(folder) || !SAFE_SEGMENT.test(filename)) {
@@ -29,6 +32,19 @@ export async function GET(
   const fallbackContentType = MIME_BY_EXT[ext];
   if (!fallbackContentType) {
     return new Response('Unsupported file', { status: 404 });
+  }
+
+  const isPrivate = PRIVATE_FOLDERS.has(folder);
+  if (isPrivate) {
+    const adminToken = getAdminTokenFromReq(req);
+    const studentToken = getStudentTokenFromReq(req);
+    const [adminSession, studentSession] = await Promise.all([
+      adminToken ? verifyAdminSession(adminToken).catch(() => null) : Promise.resolve(null),
+      studentToken ? verifyStudentSession(studentToken).catch(() => null) : Promise.resolve(null),
+    ]);
+    if (!adminSession && !studentSession) {
+      return new Response('Unauthorized', { status: 401 });
+    }
   }
 
   const result = await readUploadedObject(`${folder}/${filename}`);
@@ -52,7 +68,7 @@ export async function GET(
       'Content-Type': contentType,
       'Content-Length': String(result.data.length),
       'X-Content-Type-Options': 'nosniff',
-      'Cache-Control': 'public, max-age=31536000, immutable',
+      'Cache-Control': isPrivate ? 'private, no-store' : 'public, max-age=31536000, immutable',
     },
   });
 }

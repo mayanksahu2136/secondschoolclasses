@@ -12,6 +12,8 @@ import {
 
 export const dynamic = 'force-dynamic';
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function OPTIONS() {
   return optionsResponse();
 }
@@ -50,7 +52,10 @@ export async function POST(req: NextRequest) {
     const parent = await verifyParentSession(token);
     if (!parent) return jsonResponse({ error: 'Session expired' }, 401);
 
-    if (body?.action === 'mark-notification-read' && body?.id) {
+    if (body?.action === 'mark-notification-read') {
+      if (!UUID_RE.test(String(body?.id || ''))) {
+        return jsonResponse({ error: 'Invalid notification ID' }, 400);
+      }
       await query(
         `UPDATE notifications SET is_read = true
          WHERE id = $1 AND recipient_type = 'parent' AND recipient_id = $2`,

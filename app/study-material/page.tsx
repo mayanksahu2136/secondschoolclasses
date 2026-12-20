@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
+import { PageHero } from '@/components/site/page-hero';
 import { Reveal } from '@/components/site/reveal';
 import { MaterialLibrary } from '@/components/site/resource-libraries';
 import { getPublishedStudyMaterials } from '@/lib/queries';
@@ -35,43 +36,25 @@ export default async function StudyMaterialPage() {
 
   return (
     <PublicShell>
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-primary py-14 lg:py-20">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-gold/10 blur-3xl" />
-          <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
-        </div>
-        <div className="container-wide relative">
-          <MotionDiv
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-3xl"
-          >
-            <SectionHeading
-              as="h1"
-              light
-              align="left"
-              eyebrow="Learning Resources"
-              title="Free Study Material"
-              subtitle="Structured notes, worksheets and practice sets organised by class, subject and chapter."
-            />
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="/test-series">
-                <Button size="lg" variant="gold" className="gap-2">
-                  Practice Tests <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/ebooks">
-                <Button size="lg" variant="outlineLight" className="gap-2">
-                  <GraduationCap className="h-4 w-4" />
-                  Digital Ebooks
-                </Button>
-              </Link>
-            </div>
-          </MotionDiv>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Learning Resources"
+        title="Free Study Material"
+        subtitle="Structured notes, worksheets, and practice sets organised by class, subject, and chapter."
+        imageSrc="/images/ssc/banner-library.jpg"
+        imageAlt="Study material notebooks and textbooks"
+      >
+        <Link href="/test-series">
+          <Button size="lg" variant="gold">
+            Practice Tests <ArrowRight className="h-4 w-4" />
+          </Button>
+        </Link>
+        <Link href="/ebooks">
+          <Button size="lg" variant="outlineLight">
+            <GraduationCap className="h-4 w-4" />
+            Digital Ebooks
+          </Button>
+        </Link>
+      </PageHero>
 
       {/* Benefits Section */}
       <section className="bg-muted/40 py-10 lg:py-14">
@@ -94,7 +77,7 @@ export default async function StudyMaterialPage() {
                   transition={{ duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <div className="flex gap-3 rounded-2xl border bg-card p-5 transition-all duration-300 hover:border-primary/30 hover:shadow-card-hover">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green/10 text-green">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success">
                       <benefit.icon className="h-5 w-5" />
                     </div>
                     <div>

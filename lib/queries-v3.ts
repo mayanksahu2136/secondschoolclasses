@@ -8,9 +8,18 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const OTP_TTL_MS = 5 * 60 * 1000;
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
 
+function getOtpSecret(): string {
+  const configured = process.env.OTP_SECRET?.trim();
+  if (configured && configured.length >= 16) return configured;
+  if (process.env.VERCEL === '1' || process.env.NODE_ENV === 'production') {
+    throw new ApiError(503, 'OTP service is not configured yet (missing OTP_SECRET).');
+  }
+  return configured || 'ssc-local-dev-otp-secret-do-not-use-in-prod';
+}
+
 function hashOtp(otp: string, phone: string, portal: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
-  const pepper = process.env.OTP_SECRET || 'ssc-otp-v3';
+  const pepper = getOtpSecret();
   const digest = crypto
     .createHmac('sha256', `${pepper}:${salt}`)
     .update(`${portal}:${phone}:${otp}`)
@@ -21,7 +30,7 @@ function hashOtp(otp: string, phone: string, portal: string): string {
 function verifyOtpHash(otp: string, phone: string, portal: string, stored: string): boolean {
   const parts = (stored || '').split('$');
   if (parts.length !== 3 || parts[0] !== 'hmac') return false;
-  const pepper = process.env.OTP_SECRET || 'ssc-otp-v3';
+  const pepper = getOtpSecret();
   const actual = crypto
     .createHmac('sha256', `${pepper}:${parts[1]}`)
     .update(`${portal}:${phone}:${otp}`)
@@ -97,10 +106,10 @@ export async function requestMobileOtp(
     throw new ApiError(429, 'Too many requests from this network. Please try again later.');
   }
 
-  // Resend cooldown check
+  // Resend cooldown check (applies even if the previous OTP was already used)
   const recent = await query(
     `SELECT resend_after FROM otp_verifications
-     WHERE phone = $1 AND portal = $2 AND used_at IS NULL
+     WHERE phone = $1 AND portal = $2
      ORDER BY created_at DESC LIMIT 1`,
     [phone, portal]
   );
@@ -109,12 +118,12 @@ export async function requestMobileOtp(
     throw new ApiError(429, `Please wait ${waitSec} seconds before requesting another OTP.`);
   }
 
-  // Verify pre-registered approved identity
+  // Verify pre-registered approved identity (exact 10-digit match)
   if (portal === 'student') {
     const stu = await query(
       `SELECT id, status, approval_status FROM students
-       WHERE regexp_replace(phone, '\\D', '', 'g') LIKE $1 LIMIT 1`,
-      [`%${phone}`]
+       WHERE RIGHT(regexp_replace(phone, '\\D', '', 'g'), 10) = $1 LIMIT 1`,
+      [phone]
     );
     if (!stu.rows[0]) {
       throw new ApiError(
@@ -131,15 +140,15 @@ export async function requestMobileOtp(
   } else {
     const [parentMatch, guardianMatch] = await Promise.all([
       query(
-        `SELECT id, status FROM parents WHERE regexp_replace(phone, '\\D', '', 'g') LIKE $1 LIMIT 1`,
-        [`%${phone}`]
+        `SELECT id, status FROM parents WHERE RIGHT(regexp_replace(phone, '\\D', '', 'g'), 10) = $1 LIMIT 1`,
+        [phone]
       ),
       query(
         `SELECT id FROM students
-         WHERE regexp_replace(guardian_phone, '\\D', '', 'g') LIKE $1
+         WHERE RIGHT(regexp_replace(guardian_phone, '\\D', '', 'g'), 10) = $1
            AND approval_status = 'approved' AND status = 'active'
          LIMIT 1`,
-        [`%${phone}`]
+        [phone]
       ),
     ]);
     if (!parentMatch.rows[0] && !guardianMatch.rows[0]) {
@@ -153,6 +162,9 @@ export async function requestMobileOtp(
     }
   }
 
+  // Ensure signing secret is configured before sending an SMS
+  getOtpSecret();
+
   const otpCode = String(crypto.randomInt(100000, 1000000));
   const delivery = await sendOtpSms(phone, otpCode, portal);
   if (!delivery.sent) {
@@ -163,11 +175,18 @@ export async function requestMobileOtp(
   const expiresAt = new Date(Date.now() + OTP_TTL_MS);
   const resendAfter = new Date(Date.now() + OTP_RESEND_COOLDOWN_MS);
 
-  await query(
-    `INSERT INTO otp_verifications (phone, portal, otp_hash, expires_at, resend_after, ip_address)
-     VALUES ($1, $2, $3, $4, $5, $6)`,
-    [phone, portal, otpHash, expiresAt.toISOString(), resendAfter.toISOString(), ipAddress]
-  );
+  await withTransaction(async (client) => {
+    await client.query(
+      `UPDATE otp_verifications SET used_at = NOW()
+       WHERE phone = $1 AND portal = $2 AND used_at IS NULL`,
+      [phone, portal]
+    );
+    await client.query(
+      `INSERT INTO otp_verifications (phone, portal, otp_hash, expires_at, resend_after, ip_address)
+       VALUES ($1, $2, $3, $4, $5, $6)`,
+      [phone, portal, otpHash, expiresAt.toISOString(), resendAfter.toISOString(), ipAddress]
+    );
+  });
 
   return {
     ok: true,
@@ -209,7 +228,16 @@ export async function verifyMobileOtp(
 
   const matched = verifyOtpHash(otp, phone, portal, rec.otp_hash);
   if (!matched) {
-    await query(`UPDATE otp_verifications SET attempts = attempts + 1 WHERE id = $1`, [rec.id]);
+    const nextAttempts = Number(rec.attempts || 0) + 1;
+    const maxAttempts = Number(rec.max_attempts || 5);
+    if (nextAttempts >= maxAttempts) {
+      await query(
+        `UPDATE otp_verifications SET attempts = $1, used_at = NOW() WHERE id = $2`,
+        [nextAttempts, rec.id]
+      );
+      throw new ApiError(429, 'Maximum OTP verification attempts exceeded. Please request a new OTP.');
+    }
+    await query(`UPDATE otp_verifications SET attempts = $1 WHERE id = $2`, [nextAttempts, rec.id]);
     throw new ApiError(401, 'Invalid OTP. Please double-check and try again.');
   }
 
@@ -227,12 +255,12 @@ export async function verifyMobileOtp(
 
   if (portal === 'student') {
     const stuRes = await query(
-      `SELECT id, email, full_name, phone, class_label, status, approval_status
+      `SELECT id, email, full_name, phone, class_label, guardian_name, roll_number, batch_id, status, approval_status
        FROM students
-       WHERE regexp_replace(phone, '\\D', '', 'g') LIKE $1
+       WHERE RIGHT(regexp_replace(phone, '\\D', '', 'g'), 10) = $1
          AND approval_status = 'approved' AND status = 'active'
        LIMIT 1`,
-      [`%${phone}`]
+      [phone]
     );
     const student = stuRes.rows[0];
     if (!student) throw new ApiError(404, 'Student record not found or inactive.');
@@ -254,9 +282,9 @@ export async function verifyMobileOtp(
   const parent = await withTransaction(async (client) => {
     const studentMatches = await client.query(
       `SELECT id, guardian_name FROM students
-       WHERE regexp_replace(guardian_phone, '\\D', '', 'g') LIKE $1
+       WHERE RIGHT(regexp_replace(guardian_phone, '\\D', '', 'g'), 10) = $1
          AND approval_status = 'approved' AND status = 'active'`,
-      [`%${phone}`]
+      [phone]
     );
     const fallbackName = studentMatches.rows[0]?.guardian_name?.trim() || 'Parent / Guardian';
     const pRes = await client.query(
@@ -447,7 +475,7 @@ export async function getParentDashboardData(parentId: string, selectedStudentId
 /* ---------- Extended Student Portal Data ---------- */
 
 export async function getStudentPortalExtendedData(studentId: string, batchId?: string | null) {
-  const [timetable, attendance, assignments, doubts, feedback, notifications, saved, leaderboard, announcements] =
+  const [timetable, attendance, assignments, doubts, feedback, notifications, saved, leaderboard, announcements, fees] =
     await Promise.all([
       batchId
         ? query(
@@ -513,6 +541,14 @@ export async function getStudentPortalExtendedData(studentId: string, batchId?: 
          WHERE published = true AND audience IN ('all', 'students')
          ORDER BY is_pinned DESC, created_at DESC LIMIT 10`
       ),
+      query(
+        `SELECT id, title, amount_due::float, amount_paid::float, due_date, status,
+                receipt_no, payment_method, paid_at, notes
+         FROM fee_records
+         WHERE student_id = $1
+         ORDER BY due_date DESC NULLS LAST, created_at DESC LIMIT 30`,
+        [studentId]
+      ),
     ]);
 
   return {
@@ -525,6 +561,7 @@ export async function getStudentPortalExtendedData(studentId: string, batchId?: 
     saved: saved.rows,
     leaderboard: leaderboard.rows,
     announcements: announcements.rows,
+    fees: fees.rows,
   };
 }
 

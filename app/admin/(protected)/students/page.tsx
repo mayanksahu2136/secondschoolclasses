@@ -52,16 +52,24 @@ function authHeaders() {
 
 export default function AdminStudentsPage() {
   const [students, setStudents] = useState<any[]>([]);
+  const [batches, setBatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [approvalFilter, setApprovalFilter] = useState('all');
 
   const [createOpen, setCreateOpen] = useState(false);
   const [newStudent, setNewStudent] = useState({
     full_name: '',
     email: '',
     phone: '',
+    guardian_name: '',
+    guardian_phone: '',
+    roll_number: '',
+    batch_id: '',
+    approval_status: 'approved',
     class_label: '',
+    address: '',
     password: '',
     notes: '',
   });
@@ -78,19 +86,28 @@ export default function AdminStudentsPage() {
       const qs = new URLSearchParams();
       if (search.trim()) qs.set('search', search.trim());
       if (statusFilter !== 'all') qs.set('status', statusFilter);
-      const res = await fetch(`/api/admin/students?${qs.toString()}`, {
-        headers: authHeaders(),
-        credentials: 'same-origin',
-      });
+      if (approvalFilter !== 'all') qs.set('approval_status', approvalFilter);
+      const [res, batchRes] = await Promise.all([
+        fetch(`/api/admin/students?${qs.toString()}`, {
+          headers: authHeaders(),
+          credentials: 'same-origin',
+        }),
+        fetch('/api/staff?section=batches', {
+          headers: authHeaders(),
+          credentials: 'same-origin',
+        }),
+      ]);
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error || 'Failed to load students');
       setStudents(json.students || []);
+      const bJson = await batchRes.json().catch(() => ({}));
+      if (Array.isArray(bJson.batches)) setBatches(bJson.batches);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to load');
     } finally {
       setLoading(false);
     }
-  }, [search, statusFilter]);
+  }, [search, statusFilter, approvalFilter]);
 
   useEffect(() => {
     load();
@@ -116,23 +133,49 @@ export default function AdminStudentsPage() {
   };
 
   const createStudent = async () => {
-    if (!newStudent.full_name.trim() || !newStudent.email.trim() || newStudent.password.length < 6) {
-      toast.error('Name, email and password (min 6 chars) are required');
+    const cleanPhone = newStudent.phone.replace(/\D/g, '').slice(-10);
+    if (!newStudent.full_name.trim() || (!cleanPhone && !newStudent.email.trim())) {
+      toast.error('Full name and at least a mobile number or email are required');
+      return;
+    }
+    if (newStudent.password && newStudent.password.length < 6) {
+      toast.error('Password must be at least 6 characters if provided');
       return;
     }
     setSaving(true);
     try {
+      const payload = {
+        ...newStudent,
+        email:
+          newStudent.email.trim() ||
+          `student-${cleanPhone || Date.now()}@ssc.local`,
+        batch_id: newStudent.batch_id || null,
+        password: newStudent.password || undefined,
+      };
       const res = await fetch('/api/admin/students', {
         method: 'POST',
         headers: authHeaders(),
         credentials: 'same-origin',
-        body: JSON.stringify(newStudent),
+        body: JSON.stringify(payload),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json?.error || 'Failed to create student');
       toast.success('Student account created');
       setCreateOpen(false);
-      setNewStudent({ full_name: '', email: '', phone: '', class_label: '', password: '', notes: '' });
+      setNewStudent({
+        full_name: '',
+        email: '',
+        phone: '',
+        guardian_name: '',
+        guardian_phone: '',
+        roll_number: '',
+        batch_id: '',
+        approval_status: 'approved',
+        class_label: '',
+        address: '',
+        password: '',
+        notes: '',
+      });
       load();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Creation failed');
@@ -153,7 +196,13 @@ export default function AdminStudentsPage() {
           id: detail.student.id,
           full_name: detail.student.full_name,
           phone: detail.student.phone,
+          guardian_name: detail.student.guardian_name || '',
+          guardian_phone: detail.student.guardian_phone || '',
+          roll_number: detail.student.roll_number || '',
+          batch_id: detail.student.batch_id || null,
+          approval_status: detail.student.approval_status || 'approved',
           class_label: detail.student.class_label,
+          address: detail.student.address || '',
           status: detail.student.status,
           notes: detail.student.notes,
         }),
@@ -302,13 +351,24 @@ export default function AdminStudentsPage() {
           />
         </div>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
-          <SelectTrigger className="sm:w-[160px]" aria-label="Filter by status">
+          <SelectTrigger className="sm:w-[150px]" aria-label="Filter by status">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Accounts</SelectItem>
             <SelectItem value="active">Active Only</SelectItem>
             <SelectItem value="inactive">Inactive Only</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={approvalFilter} onValueChange={setApprovalFilter}>
+          <SelectTrigger className="sm:w-[155px]" aria-label="Filter by approval">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Approvals</SelectItem>
+            <SelectItem value="approved">Approved</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
+            <SelectItem value="rejected">Rejected</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -338,16 +398,27 @@ export default function AdminStudentsPage() {
                     <TableRow key={s.id}>
                       <TableCell>
                         <p className="font-bold">{s.full_name}</p>
-                        <p className="text-xs text-muted-foreground">{s.email}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {s.roll_number ? `Roll ${s.roll_number} · ` : ''}{s.email}
+                        </p>
                       </TableCell>
                       <TableCell className="text-xs">
-                        <p>{s.class_label || '—'}</p>
-                        <p className="text-muted-foreground">{s.phone || 'No phone'}</p>
+                        <p>{s.class_label || '—'}{s.batch_name ? ` · ${s.batch_name}` : ''}</p>
+                        <p className="text-muted-foreground">
+                          {s.phone || 'No mobile'}{s.guardian_phone ? ` (G: ${s.guardian_phone})` : ''}
+                        </p>
                       </TableCell>
                       <TableCell>
-                        <Badge variant={s.status === 'active' ? 'default' : 'secondary'} className="capitalize">
-                          {s.status}
-                        </Badge>
+                        <div className="flex flex-wrap gap-1">
+                          <Badge variant={s.status === 'active' ? 'default' : 'secondary'} className="capitalize">
+                            {s.status}
+                          </Badge>
+                          {s.approval_status && s.approval_status !== 'approved' && (
+                            <Badge variant="outline" className="capitalize">
+                              {s.approval_status}
+                            </Badge>
+                          )}
+                        </div>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {s.enrollment_count} course(s) · {s.attempt_count} test(s)
@@ -387,7 +458,7 @@ export default function AdminStudentsPage() {
 
       {/* Add Student Dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="max-h-[85vh] max-w-2xl overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Add Student Account</DialogTitle>
           </DialogHeader>
@@ -401,7 +472,16 @@ export default function AdminStudentsPage() {
               />
             </div>
             <div>
-              <Label>Email *</Label>
+              <Label>Student Mobile (10-digit OTP Login)</Label>
+              <Input
+                value={newStudent.phone}
+                onChange={(e) => setNewStudent({ ...newStudent, phone: e.target.value })}
+                placeholder="98XXXXXXXX"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>Email (optional if mobile given)</Label>
               <Input
                 type="email"
                 value={newStudent.email}
@@ -410,19 +490,19 @@ export default function AdminStudentsPage() {
               />
             </div>
             <div>
-              <Label>Password (min 6) *</Label>
+              <Label>Guardian Name</Label>
               <Input
-                type="password"
-                value={newStudent.password}
-                onChange={(e) => setNewStudent({ ...newStudent, password: e.target.value })}
+                value={newStudent.guardian_name}
+                onChange={(e) => setNewStudent({ ...newStudent, guardian_name: e.target.value })}
                 className="mt-1"
               />
             </div>
             <div>
-              <Label>Phone</Label>
+              <Label>Guardian Mobile (Parent OTP Login)</Label>
               <Input
-                value={newStudent.phone}
-                onChange={(e) => setNewStudent({ ...newStudent, phone: e.target.value })}
+                value={newStudent.guardian_phone}
+                onChange={(e) => setNewStudent({ ...newStudent, guardian_phone: e.target.value })}
+                placeholder="98XXXXXXXX"
                 className="mt-1"
               />
             </div>
@@ -432,6 +512,60 @@ export default function AdminStudentsPage() {
                 value={newStudent.class_label}
                 onChange={(e) => setNewStudent({ ...newStudent, class_label: e.target.value })}
                 placeholder="Class 10"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>Roll Number</Label>
+              <Input
+                value={newStudent.roll_number}
+                onChange={(e) => setNewStudent({ ...newStudent, roll_number: e.target.value })}
+                placeholder="SSC-101"
+                className="mt-1"
+              />
+            </div>
+            <div>
+              <Label>Assign Batch</Label>
+              <select
+                value={newStudent.batch_id}
+                onChange={(e) => setNewStudent({ ...newStudent, batch_id: e.target.value })}
+                className="mt-1 flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+              >
+                <option value="">No batch yet</option>
+                {batches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} {b.class_label ? `(${b.class_label})` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Label>Approval Status</Label>
+              <select
+                value={newStudent.approval_status}
+                onChange={(e) => setNewStudent({ ...newStudent, approval_status: e.target.value })}
+                className="mt-1 flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm"
+              >
+                <option value="approved">Approved</option>
+                <option value="pending">Pending</option>
+                <option value="rejected">Rejected</option>
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <Label>Address</Label>
+              <Input
+                value={newStudent.address}
+                onChange={(e) => setNewStudent({ ...newStudent, address: e.target.value })}
+                className="mt-1"
+              />
+            </div>
+            <div className="sm:col-span-2">
+              <Label>Optional Legacy Password (leave blank for OTP-only)</Label>
+              <Input
+                type="password"
+                value={newStudent.password}
+                onChange={(e) => setNewStudent({ ...newStudent, password: e.target.value })}
+                placeholder="Min 6 chars (optional)"
                 className="mt-1"
               />
             </div>
@@ -473,7 +607,7 @@ export default function AdminStudentsPage() {
                   <Input value={detail.student.email} disabled className="mt-1 bg-muted" />
                 </div>
                 <div>
-                  <Label>Phone</Label>
+                  <Label>Phone (OTP Login Mobile)</Label>
                   <Input
                     value={detail.student.phone || ''}
                     onChange={(e) =>
@@ -493,6 +627,67 @@ export default function AdminStudentsPage() {
                   />
                 </div>
                 <div>
+                  <Label>Guardian Name</Label>
+                  <Input
+                    value={detail.student.guardian_name || ''}
+                    onChange={(e) =>
+                      setDetail({ ...detail, student: { ...detail.student, guardian_name: e.target.value } })
+                    }
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Guardian Mobile (Parent OTP)</Label>
+                  <Input
+                    value={detail.student.guardian_phone || ''}
+                    onChange={(e) =>
+                      setDetail({ ...detail, student: { ...detail.student, guardian_phone: e.target.value } })
+                    }
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Roll Number</Label>
+                  <Input
+                    value={detail.student.roll_number || ''}
+                    onChange={(e) =>
+                      setDetail({ ...detail, student: { ...detail.student, roll_number: e.target.value } })
+                    }
+                    className="mt-1"
+                  />
+                </div>
+                <div>
+                  <Label>Assigned Batch</Label>
+                  <select
+                    value={detail.student.batch_id || ''}
+                    onChange={(e) =>
+                      setDetail({ ...detail, student: { ...detail.student, batch_id: e.target.value || null } })
+                    }
+                    className="mt-1 flex h-10 w-full rounded-lg border border-input bg-white px-3 text-sm"
+                  >
+                    <option value="">Unassigned</option>
+                    {(detail.batches || batches || []).map((b: any) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} {b.class_label ? `(${b.class_label})` : ''}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <Label>Approval Status</Label>
+                  <select
+                    value={detail.student.approval_status || 'approved'}
+                    onChange={(e) =>
+                      setDetail({ ...detail, student: { ...detail.student, approval_status: e.target.value } })
+                    }
+                    className="mt-1 flex h-10 w-full rounded-lg border border-input bg-white px-3 text-sm"
+                  >
+                    <option value="approved">Approved</option>
+                    <option value="pending">Pending</option>
+                    <option value="rejected">Rejected</option>
+                  </select>
+                </div>
+                <div>
                   <Label>Account Status</Label>
                   <select
                     value={detail.student.status}
@@ -504,6 +699,16 @@ export default function AdminStudentsPage() {
                     <option value="active">Active</option>
                     <option value="inactive">Inactive (Blocked)</option>
                   </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <Label>Address</Label>
+                  <Input
+                    value={detail.student.address || ''}
+                    onChange={(e) =>
+                      setDetail({ ...detail, student: { ...detail.student, address: e.target.value } })
+                    }
+                    className="mt-1"
+                  />
                 </div>
                 <div>
                   <Label>Registered On</Label>

@@ -152,7 +152,7 @@ export function EnquiryForm({
           <Label htmlFor="subject">Subject</Label>
           <Input id="subject" placeholder="Optional" {...register('subject')} />
         </div>
-        <div className={cn('space-y-1.5', compact && 'sm:col-span-2')}>
+        <div className="space-y-1.5 sm:col-span-2">
           <Label>
             Preferred Learning Mode <span className="text-destructive">*</span>
           </Label>

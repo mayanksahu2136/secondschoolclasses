@@ -4,6 +4,7 @@ import { Clock, FileQuestion, BookOpen, GraduationCap, ArrowRight, Sparkles, Che
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
+import { PageHero } from '@/components/site/page-hero';
 import { Reveal } from '@/components/site/reveal';
 import { getPublishedTests } from '@/lib/queries';
 import Link from 'next/link';
@@ -38,40 +39,22 @@ export default async function TestSeriesPage() {
 
   return (
     <PublicShell>
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-primary py-16 lg:py-24">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-gold/10 blur-3xl" />
-          <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
-        </div>
-        <div className="container-wide relative">
-          <MotionDiv
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-3xl"
-          >
-            <SectionHeading
-              as="h1"
-              light
-              align="left"
-              eyebrow="Learning Resources"
-              title="Test Series"
-              subtitle="Attempt online practice tests with a live timer, automatic evaluation and complete answer analysis. Scoring and timing are validated on our servers."
-            />
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Link href="#tests">
-                <Button size="lg" variant="gold" className="gap-2">
-                  View All Tests <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link href="/contact?enquiry=true">
-                <Button size="lg" variant="outlineLight">Request Custom Test</Button>
-              </Link>
-            </div>
-          </MotionDiv>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Learning Resources"
+        title="Test Series"
+        subtitle="Attempt online practice tests with a live timer, automatic evaluation, and complete answer analysis validated on our servers."
+        imageSrc="/images/ssc/hero-exam-prep.jpg"
+        imageAlt="Focused student attempting a timed mock examination"
+      >
+        <Link href="#tests">
+          <Button size="lg" variant="gold">
+            View All Tests <ArrowRight className="h-4 w-4" />
+          </Button>
+        </Link>
+        <Link href="/contact?enquiry=true">
+          <Button size="lg" variant="outlineLight">Request Custom Test</Button>
+        </Link>
+      </PageHero>
 
       {/* Benefits Section */}
       <section className="bg-muted/40 py-12 lg:py-16">
@@ -94,7 +77,7 @@ export default async function TestSeriesPage() {
                   transition={{ duration: 0.5, delay: i * 0.06, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <div className="flex gap-3 rounded-2xl border bg-card p-5 transition-all duration-300 hover:border-primary/30 hover:shadow-card-hover">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-green/10 text-green">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-success/10 text-success">
                       <benefit.icon className="h-5 w-5" />
                     </div>
                     <div>

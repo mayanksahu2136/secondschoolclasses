@@ -6,6 +6,8 @@ import { ArrowRight, BookOpen, ClipboardCheck, HeartHandshake, Target, Users2, S
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
+import { PageHero } from '@/components/site/page-hero';
+import { ImageMaskReveal, ParallaxFrame } from '@/components/site/cinematic-motion';
 import { Reveal } from '@/components/site/reveal';
 import { FinalCta } from '@/components/site/final-cta';
 import { getWebsiteSettings } from '@/lib/queries';
@@ -73,53 +75,36 @@ const EXTENDED_VALUES = [
 
 export default async function AboutPage() {
   const settings = await getWebsiteSettings();
-  const aboutImage =
-    settings.about_page_image ||
-    'https://images.pexels.com/photos/35745592/pexels-photo-35745592.jpeg?auto=compress&cs=tinysrgb&w=1200';
+  const aboutImage = '/images/ssc/about-mentoring.jpg';
 
   return (
     <PublicShell initialSettings={settings}>
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-primary py-16 lg:py-24">
-        <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[600px] h-[600px] rounded-full bg-gold/10 blur-3xl" />
-          <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
-        </div>
-        <div className="container-wide relative">
-          <MotionDiv
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-3xl"
-          >
-            <SectionHeading
-              as="h1"
-              light
-              align="left"
-              eyebrow="About Us"
-              title={settings.about_page_title || 'The academy behind the results'}
-              subtitle={
-                settings.about_page_subtitle ||
-                'Second School Classes exists to give every school student a second place where they are truly taught - patiently, personally and thoroughly.'
-              }
-            />
-          </MotionDiv>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="About Us"
+        title={settings.about_page_title || 'The academy behind the results'}
+        subtitle={
+          settings.about_page_subtitle ||
+          'Second School Classes exists to give every school student a second place where they are truly taught — patiently, personally, and thoroughly.'
+        }
+        imageSrc="/images/ssc/hero-mentorship.jpg"
+        imageAlt="Mentors and students discussing academic concepts in a library"
+      />
 
       {/* Story & Image */}
       <section className="py-16 lg:py-24">
         <div className="container-wide grid items-center gap-12 lg:grid-cols-2">
           <Reveal>
             <div className="relative">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl shadow-card-elevated ring-1 ring-border">
-                <Image
-                  src={aboutImage}
-                  alt="Teacher and student working together at Second School Classes"
-                  fill
-                  className="object-cover"
-                />
-              </div>
+              <ImageMaskReveal className="rounded-2xl shadow-card-elevated ring-1 ring-border">
+                <ParallaxFrame offset={20} className="aspect-[4/3]">
+                  <Image
+                    src={aboutImage}
+                    alt="Teacher and student working together at Second School Classes"
+                    fill
+                    className="object-cover"
+                  />
+                </ParallaxFrame>
+              </ImageMaskReveal>
               <div className="mt-4 sm:absolute sm:-bottom-5 sm:-right-5 sm:mt-0 sm:max-w-[260px]">
                 <MotionDiv
                   initial={{ opacity: 0, y: 20 }}

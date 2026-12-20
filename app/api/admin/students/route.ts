@@ -48,7 +48,8 @@ export async function GET(req: NextRequest) {
 
     const search = searchParams.get('search') || '';
     const status = searchParams.get('status') || 'all';
-    let students = await adminListStudents({ search, status });
+    const approvalStatus = searchParams.get('approval_status') || '';
+    let students = await adminListStudents({ search, status, approval_status: approvalStatus });
     if (session.role !== 'superadmin') {
       const batchIds = new Set(await getTeacherBatchIds(session.admin_id));
       students = students.filter((s: any) => s.batch_id && batchIds.has(s.batch_id));

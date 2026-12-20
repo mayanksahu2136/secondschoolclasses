@@ -33,6 +33,7 @@ import { PublicShell, SectionHeading } from '@/components/site/public-shell';
 import { HeroSlider } from '@/components/site/hero-slider';
 import { SplideCarousel } from '@/components/site/splide-carousel';
 import { MotionFadeUp, SpotlightCard } from '@/components/site/motion-primitives';
+import { ImageMaskReveal, ParallaxFrame } from '@/components/site/cinematic-motion';
 import { Reveal } from '@/components/site/reveal';
 import { AnimatedCounter } from '@/components/site/animated-counter';
 import { TestimonialCarousel } from '@/components/site/testimonial-carousel';
@@ -179,9 +180,7 @@ export default async function HomePage() {
   const studentTestimonials = testimonials.filter((t: any) => (t.role || 'student') === 'student');
   const parentTestimonials = testimonials.filter((t: any) => t.role === 'parent');
 
-  const aboutHomeImage =
-    settings.about_home_image ||
-    'https://images.pexels.com/photos/7396377/pexels-photo-7396377.jpeg?auto=compress&cs=tinysrgb&w=1200';
+  const aboutHomeImage = '/images/ssc/about-mentoring.jpg';
 
   const fallbackSlides: HeroSlide[] =
     slides.length > 0
@@ -251,14 +250,17 @@ export default async function HomePage() {
         <div className="container-wide grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
           <Reveal>
             <div className="relative">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-2xl shadow-card-elevated ring-1 ring-border">
-                <Image
-                  src={aboutHomeImage}
-                  alt="Students engaged in a classroom lesson at Second School Classes"
-                  fill
-                  className="object-cover"
-                />
-              </div>
+              <ImageMaskReveal className="rounded-2xl shadow-card-elevated ring-1 ring-border">
+                <ParallaxFrame offset={24} className="aspect-[4/3]">
+                  <Image
+                    src={aboutHomeImage}
+                    alt="Teacher mentoring students closely in a classroom at Second School Classes"
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 50vw"
+                    className="object-cover"
+                  />
+                </ParallaxFrame>
+              </ImageMaskReveal>
               <div className="mt-4 sm:absolute sm:-bottom-5 sm:-right-5 sm:mt-0 sm:max-w-[260px]">
                 <MotionDiv
                   initial={{ opacity: 0, y: 20 }}
@@ -470,8 +472,16 @@ export default async function HomePage() {
       />
 
       {/* 8. Free Study Resources */}
-      <section className="bg-gradient-to-br from-primary via-slate-900 to-primary py-16 lg:py-24 text-white">
-        <div className="container-wide">
+      <section className="relative overflow-hidden bg-slate-950 py-16 text-white lg:py-24">
+        <Image
+          src="/images/ssc/banner-library.jpg"
+          alt="Academic study library and revision notebooks"
+          fill
+          sizes="100vw"
+          className="object-cover object-center opacity-20"
+        />
+        <div className="absolute inset-0 bg-gradient-to-br from-slate-950/95 via-primary/90 to-slate-950/95" />
+        <div className="container-wide relative">
           <Reveal>
             <SectionHeading
               light
@@ -752,8 +762,8 @@ export default async function HomePage() {
 
       {/* 15. Admission Enquiry Form + Contact */}
       <section id="enquiry" className="py-16 lg:py-24">
-        <div className="container-wide grid gap-10 lg:grid-cols-5">
-          <div className="lg:col-span-2">
+        <div className="container-wide grid grid-cols-1 gap-8 lg:grid-cols-5 lg:gap-10">
+          <div className="min-w-0 lg:col-span-2">
             <Reveal>
               <SectionHeading
                 align="left"
@@ -793,17 +803,19 @@ export default async function HomePage() {
               </div>
             </Reveal>
           </div>
-          <Reveal delay={200}>
-            <Card className="lg:col-span-3">
-              <CardContent className="p-6 sm:p-8">
-                <h3 className="text-lg font-extrabold text-primary">Admission Enquiry Form</h3>
-                <p className="mb-5 mt-1 text-sm text-muted-foreground">
-                  Saved directly to our admissions desk — we usually respond within 24 hours.
-                </p>
-                <EnquiryForm sourcePage="homepage" />
-              </CardContent>
-            </Card>
-          </Reveal>
+          <div className="min-w-0 lg:col-span-3">
+            <Reveal delay={200}>
+              <Card className="w-full">
+                <CardContent className="p-5 sm:p-8">
+                  <h3 className="text-lg font-extrabold text-primary">Admission Enquiry Form</h3>
+                  <p className="mb-5 mt-1 text-sm text-muted-foreground">
+                    Saved directly to our admissions desk — we usually respond within 24 hours.
+                  </p>
+                  <EnquiryForm sourcePage="homepage" />
+                </CardContent>
+              </Card>
+            </Reveal>
+          </div>
         </div>
       </section>
 

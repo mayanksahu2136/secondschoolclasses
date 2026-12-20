@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -142,4 +143,34 @@ export async function readUploadedObject(
   }
 
   return null;
+}
+
+export async function deleteUploadedObject(objectKey: string): Promise<boolean> {
+  const s3 = getS3Client();
+  if (s3) {
+    try {
+      await s3.client.send(
+        new DeleteObjectCommand({
+          Bucket: s3.bucket,
+          Key: objectKey,
+        })
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  if (process.env.VERCEL !== '1') {
+    const parts = objectKey.split('/');
+    const filePath = path.join(process.cwd(), 'storage', 'uploads', ...parts);
+    try {
+      await fs.unlink(filePath);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  return false;
 }
