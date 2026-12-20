@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
+import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import {
   ArrowRight,
   Award,
@@ -221,7 +221,7 @@ export default async function HomePage() {
     <PublicShell initialSettings={settings}>
       {/* Live announcements ticker */}
       {announcements.length > 0 && (
-        <motion.div
+        <MotionDiv
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
@@ -234,7 +234,7 @@ export default async function HomePage() {
             </span>
             <span className="text-white/90">{announcements[0].body}</span>
           </div>
-        </motion.div>
+        </MotionDiv>
       )}
 
       {/* 1. Hero Slider */}
@@ -260,7 +260,7 @@ export default async function HomePage() {
                 />
               </div>
               <div className="mt-4 sm:absolute sm:-bottom-5 sm:-right-5 sm:mt-0 sm:max-w-[260px]">
-                <motion.div
+                <MotionDiv
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
@@ -274,7 +274,7 @@ export default async function HomePage() {
                     <p className="text-sm font-extrabold text-primary">Student &amp; Parent Sync</p>
                     <p className="text-xs text-muted-foreground">Attendance, scores &amp; feedback in one place</p>
                   </div>
-                </motion.div>
+                </MotionDiv>
               </div>
             </div>
           </Reveal>
@@ -483,7 +483,7 @@ export default async function HomePage() {
           <Reveal delay={100}>
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {RESOURCES.map((r, i) => (
-                <motion.div
+                <MotionDiv
                   key={r.title}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -502,7 +502,7 @@ export default async function HomePage() {
                       </span>
                     </div>
                   </Link>
-                </motion.div>
+                </MotionDiv>
               ))}
             </div>
           </Reveal>
@@ -524,7 +524,7 @@ export default async function HomePage() {
               <Reveal delay={100}>
                 <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {toppers.map((a: any, idx) => (
-                    <motion.div
+                    <MotionDiv
                       key={a.id}
                       initial={{ opacity: 0, y: 20 }}
                       whileInView={{ opacity: 1, y: 0 }}
@@ -551,7 +551,7 @@ export default async function HomePage() {
                           </div>
                         </CardContent>
                       </Card>
-                    </motion.div>
+                    </MotionDiv>
                   ))}
                 </div>
               </Reveal>
@@ -560,7 +560,7 @@ export default async function HomePage() {
               <Reveal delay={200}>
                 <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {regularAchievements.map((a: any, i) => (
-                    <motion.div
+                    <MotionDiv
                       key={a.id}
                       initial={{ opacity: 0, y: 20 }}
                       whileInView={{ opacity: 1, y: 0 }}
@@ -585,7 +585,7 @@ export default async function HomePage() {
                           </div>
                         </CardContent>
                       </Card>
-                    </motion.div>
+                    </MotionDiv>
                   ))}
                 </div>
               </Reveal>
@@ -617,7 +617,7 @@ export default async function HomePage() {
             <Reveal delay={100}>
               <div className="mt-8 grid gap-4 md:grid-cols-2">
                 {announcements.map((a: any, idx) => (
-                  <motion.div
+                  <MotionDiv
                     key={a.id}
                     initial={{ opacity: 0, y: 20 }}
                     whileInView={{ opacity: 1, y: 0 }}
@@ -639,7 +639,7 @@ export default async function HomePage() {
                         <p className="mt-1 text-sm text-muted-foreground">{a.body}</p>
                       </CardContent>
                     </Card>
-                  </motion.div>
+                  </MotionDiv>
                 ))}
               </div>
             </Reveal>

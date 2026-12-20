@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { motion } from 'framer-motion';
+import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
 import { Reveal } from '@/components/site/reveal';
 import { CourseGrid } from '@/components/site/course-grid';
@@ -42,7 +42,7 @@ export default async function ClassesPage() {
           <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
         </div>
         <div className="container-wide relative">
-          <motion.div
+          <MotionDiv
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -66,7 +66,7 @@ export default async function ClassesPage() {
                 <Button size="lg" variant="outlineLight">Browse Courses</Button>
               </Link>
             </div>
-          </motion.div>
+          </MotionDiv>
         </div>
       </section>
 
@@ -83,7 +83,7 @@ export default async function ClassesPage() {
           <Reveal delay={100}>
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {PROGRAMME_HIGHLIGHTS.map((highlight, i) => (
-                <motion.div
+                <MotionDiv
                   key={highlight.title}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -97,7 +97,7 @@ export default async function ClassesPage() {
                     <h3 className="text-[15px] font-extrabold">{highlight.title}</h3>
                     <p className="text-[13.5px] leading-relaxed text-muted-foreground">{highlight.desc}</p>
                   </div>
-                </motion.div>
+                </MotionDiv>
               ))}
             </div>
           </Reveal>

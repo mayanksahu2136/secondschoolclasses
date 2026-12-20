@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { motion } from 'framer-motion';
+import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import Link from 'next/link';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
 import { EnquiryForm } from '@/components/site/enquiry-form';
@@ -33,7 +33,7 @@ export default async function AdmissionApplicationPage() {
           <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
         </div>
         <div className="container-wide relative">
-          <motion.div
+          <MotionDiv
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -49,7 +49,7 @@ export default async function AdmissionApplicationPage() {
             />
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
               {ADMISSION_BENEFITS.map((benefit, i) => (
-                <motion.li
+                <MotionLi
                   key={benefit.text}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -61,16 +61,16 @@ export default async function AdmissionApplicationPage() {
                     <benefit.icon className="h-3 w-3" />
                   </span>
                   <span dangerouslySetInnerHTML={{ __html: benefit.text }} />
-                </motion.li>
+                </MotionLi>
               ))}
             </div>
-          </motion.div>
+          </MotionDiv>
         </div>
       </section>
 
       <section className="py-12 lg:py-16">
         <div className="container-wide max-w-2xl">
-          <motion.div
+          <MotionDiv
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.2 }}
@@ -105,7 +105,7 @@ export default async function AdmissionApplicationPage() {
                 </Button>
               </Link>
             </div>
-          </motion.div>
+          </MotionDiv>
         </div>
       </section>
     </PublicShell>

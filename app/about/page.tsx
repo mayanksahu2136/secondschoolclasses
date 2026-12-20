@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
+import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import { ArrowRight, BookOpen, ClipboardCheck, HeartHandshake, Target, Users2, Sparkles, Award, Shield, Brain } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -86,7 +86,7 @@ export default async function AboutPage() {
           <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
         </div>
         <div className="container-wide relative">
-          <motion.div
+          <MotionDiv
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -103,7 +103,7 @@ export default async function AboutPage() {
                 'Second School Classes exists to give every school student a second place where they are truly taught - patiently, personally and thoroughly.'
               }
             />
-          </motion.div>
+          </MotionDiv>
         </div>
       </section>
 
@@ -121,7 +121,7 @@ export default async function AboutPage() {
                 />
               </div>
               <div className="mt-4 sm:absolute sm:-bottom-5 sm:-right-5 sm:mt-0 sm:max-w-[260px]">
-                <motion.div
+                <MotionDiv
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
@@ -135,7 +135,7 @@ export default async function AboutPage() {
                     <p className="text-sm font-extrabold text-primary">Student &amp; Parent Sync</p>
                     <p className="text-xs text-muted-foreground">Attendance, scores &amp; feedback in one place</p>
                   </div>
-                </motion.div>
+                </MotionDiv>
               </div>
             </div>
           </Reveal>
@@ -203,7 +203,7 @@ export default async function AboutPage() {
           <Reveal delay={100}>
             <div className="mt-10 grid gap-5 sm:grid-cols-2">
               {VALUES.map((v, i) => (
-                <motion.div
+                <MotionDiv
                   key={v.title}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -219,14 +219,14 @@ export default async function AboutPage() {
                       <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">{v.text}</p>
                     </div>
                   </div>
-                </motion.div>
+                </MotionDiv>
               ))}
             </div>
           </Reveal>
           <Reveal delay={200}>
             <div className="mt-12 grid gap-5 sm:grid-cols-2">
               {EXTENDED_VALUES.map((v, i) => (
-                <motion.div
+                <MotionDiv
                   key={v.title}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -242,7 +242,7 @@ export default async function AboutPage() {
                       <p className="mt-1.5 text-[13.5px] leading-relaxed text-muted-foreground">{v.text}</p>
                     </div>
                   </div>
-                </motion.div>
+                </MotionDiv>
               ))}
             </div>
           </Reveal>

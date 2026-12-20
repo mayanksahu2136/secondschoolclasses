@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { motion } from 'framer-motion';
+import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import { Clock, FileQuestion, BookOpen, GraduationCap, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -45,7 +45,7 @@ export default async function TestSeriesPage() {
           <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
         </div>
         <div className="container-wide relative">
-          <motion.div
+          <MotionDiv
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -69,7 +69,7 @@ export default async function TestSeriesPage() {
                 <Button size="lg" variant="outlineLight">Request Custom Test</Button>
               </Link>
             </div>
-          </motion.div>
+          </MotionDiv>
         </div>
       </section>
 
@@ -86,7 +86,7 @@ export default async function TestSeriesPage() {
           <Reveal delay={100}>
             <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {TEST_BENEFITS.map((benefit, i) => (
-                <motion.div
+                <MotionDiv
                   key={benefit.title}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -102,7 +102,7 @@ export default async function TestSeriesPage() {
                       <p className="mt-1 text-[13.5px] leading-relaxed text-muted-foreground">{benefit.desc}</p>
                     </div>
                   </div>
-                </motion.div>
+                </MotionDiv>
               ))}
             </div>
           </Reveal>
@@ -127,7 +127,7 @@ export default async function TestSeriesPage() {
               ) : (
                 <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                   {tests.map((t: any, i) => (
-                    <motion.div
+                    <MotionDiv
                       key={t.id}
                       initial={{ opacity: 0, y: 20 }}
                       whileInView={{ opacity: 1, y: 0 }}
@@ -184,7 +184,7 @@ export default async function TestSeriesPage() {
                           </Link>
                         </CardContent>
                       </Card>
-                    </motion.div>
+                    </MotionDiv>
                   ))}
                 </div>
               )}

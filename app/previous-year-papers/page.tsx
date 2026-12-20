@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { motion } from 'framer-motion';
+import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
 import { Reveal } from '@/components/site/reveal';
 import { PaperLibrary } from '@/components/site/paper-library';
@@ -42,7 +42,7 @@ export default async function PapersPage() {
           <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
         </div>
         <div className="container-wide relative">
-          <motion.div
+          <MotionDiv
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -69,7 +69,7 @@ export default async function PapersPage() {
                 </Button>
               </Link>
             </div>
-          </motion.div>
+          </MotionDiv>
         </div>
       </section>
 
@@ -86,7 +86,7 @@ export default async function PapersPage() {
           <Reveal delay={100}>
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {PAPER_BENEFITS.map((benefit, i) => (
-                <motion.div
+                <MotionDiv
                   key={benefit.title}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -102,7 +102,7 @@ export default async function PapersPage() {
                       <p className="mt-1 text-[13.5px] leading-relaxed text-muted-foreground">{benefit.desc}</p>
                     </div>
                   </div>
-                </motion.div>
+                </MotionDiv>
               ))}
             </div>
           </Reveal>

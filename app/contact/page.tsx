@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { motion } from 'framer-motion';
+import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import Link from 'next/link';
 import { Phone, Mail, MapPin, Clock, ArrowRight, Sparkles, Users, CheckCircle2, Target, GraduationCap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -57,7 +57,7 @@ export default async function ContactPage({
           <div className="absolute bottom-0 right-0 w-96 h-96 rounded-full bg-primary/20 blur-3xl" />
         </div>
         <div className="container-wide relative">
-          <motion.div
+          <MotionDiv
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
@@ -87,7 +87,7 @@ export default async function ContactPage({
                 </Button>
               </Link>
             </div>
-          </motion.div>
+          </MotionDiv>
         </div>
       </section>
 
@@ -160,7 +160,7 @@ export default async function ContactPage({
             <Reveal delay={200}>
               <div className="mt-6 space-y-3">
                 {CONTACT_BENEFITS.map((benefit, i) => (
-                  <motion.li
+                  <MotionLi
                     key={benefit.text}
                     initial={{ opacity: 0, x: -20 }}
                     whileInView={{ opacity: 1, x: 0 }}
@@ -172,7 +172,7 @@ export default async function ContactPage({
                       <benefit.icon className="h-3 w-3" />
                     </span>
                     <span dangerouslySetInnerHTML={{ __html: benefit.text }} />
-                  </motion.li>
+                  </MotionLi>
                 ))}
               </div>
             </Reveal>
