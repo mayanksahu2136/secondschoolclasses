@@ -26,7 +26,8 @@ Add to local `.env` (gitignored) and **Vercel Production Environment Variables**
 ```env
 MAYGAM_API_BASE_URL=https://YOUR_MAYGAM_GATEWAY_HOST
 MAYGAM_API_KEY=YOUR_MAYGAM_API_KEY
-OTP_SECRET=<strong-random-32-byte-hex-secret>
+# Optional (if omitted, SSC derives a domain-separated HMAC-SHA256 key from MAYGAM_API_KEY)
+OTP_SECRET=
 OTP_LENGTH=6
 OTP_EXPIRY_SECONDS=300
 OTP_RESEND_COOLDOWN_SECONDS=60

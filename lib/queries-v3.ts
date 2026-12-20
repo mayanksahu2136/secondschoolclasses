@@ -16,8 +16,17 @@ function generateNumericOtp(length: number): string {
 function getOtpSecret(): string {
   const configured = process.env.OTP_SECRET?.trim();
   if (configured && configured.length >= 16) return configured;
+  const maygamKey = process.env.MAYGAM_API_KEY?.trim();
+  if (maygamKey) {
+    // Domain-separated HMAC key derived from server-only MAYGAM_API_KEY
+    // so OTP hashing stays cryptographically strong without requiring a separate OTP_SECRET env var.
+    return crypto
+      .createHmac('sha256', maygamKey)
+      .update('ssc-otp-hmac-key-v1')
+      .digest('hex');
+  }
   if (process.env.VERCEL === '1' || process.env.NODE_ENV === 'production') {
-    throw new ApiError(503, 'OTP service is not configured yet (missing OTP_SECRET).');
+    throw new ApiError(503, 'Maygam SMS Gateway is not configured (missing MAYGAM_API_KEY).');
   }
   return configured || 'ssc-local-dev-otp-secret-do-not-use-in-prod';
 }
@@ -167,12 +176,12 @@ export async function requestMobileOtp(
     }
   }
 
-  // Ensure signing secret AND Maygam SMS Gateway configuration exist before sending
-  getOtpSecret();
+  // Ensure Maygam SMS Gateway configuration exists before generating/sending OTP
   const maygamCfg = getMaygamConfig();
   if (!maygamCfg.configured) {
     throw new ApiError(503, maygamCfg.error || 'Maygam SMS Gateway is not configured.');
   }
+  getOtpSecret();
 
   const otpCfg = getOtpConfig();
   const otpCode = generateNumericOtp(otpCfg.length);
