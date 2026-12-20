@@ -25,6 +25,8 @@ export function OtpLoginForm({
   const [phone, setPhone] = useState('');
   const [maskedMobile, setMaskedMobile] = useState('');
   const [otp, setOtp] = useState('');
+  const [otpLength, setOtpLength] = useState(6);
+  const [deliveryLabel, setDeliveryLabel] = useState('');
   const [cooldown, setCooldown] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -39,6 +41,7 @@ export function OtpLoginForm({
     setPortal(next);
     setStep('phone');
     setOtp('');
+    setDeliveryLabel('');
     setError('');
   };
 
@@ -65,6 +68,15 @@ export function OtpLoginForm({
         return;
       }
       setMaskedMobile(json.maskedMobile || `+91 ******${cleanPhone.slice(-4)}`);
+      setOtpLength(Number(json.otpLength) >= 4 && Number(json.otpLength) <= 8 ? Number(json.otpLength) : 6);
+      const dStatus = String(json?.delivery?.status || '').toUpperCase();
+      setDeliveryLabel(
+        dStatus === 'DELIVERED'
+          ? 'OTP delivered to'
+          : dStatus === 'SENT_TO_MODEM'
+            ? 'OTP submitted for'
+            : 'OTP queued for'
+      );
       setCooldown(Number(json.resendInSeconds || 60));
       setStep('otp');
     } catch {
@@ -78,8 +90,8 @@ export function OtpLoginForm({
     e.preventDefault();
     setError('');
     const digits = otp.replace(/\D/g, '');
-    if (digits.length !== 6) {
-      setError('Enter the 6-digit OTP.');
+    if (digits.length !== otpLength) {
+      setError(`Enter the ${otpLength}-digit OTP.`);
       return;
     }
     setLoading(true);
@@ -193,12 +205,13 @@ export function OtpLoginForm({
             ) : (
               <form onSubmit={verifyOtp} className="space-y-4">
                 <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>OTP sent to <strong className="text-foreground">{maskedMobile}</strong></span>
+                  <span>{deliveryLabel || 'OTP queued for'} <strong className="text-foreground">{maskedMobile}</strong></span>
                   <button
                     type="button"
                     onClick={() => {
                       setStep('phone');
                       setOtp('');
+                      setDeliveryLabel('');
                       setError('');
                     }}
                     className="font-semibold text-secondary hover:underline"
@@ -207,16 +220,16 @@ export function OtpLoginForm({
                   </button>
                 </div>
                 <div>
-                  <Label htmlFor="otp">6-Digit OTP</Label>
+                  <Label htmlFor="otp">{otpLength}-Digit OTP</Label>
                   <Input
                     id="otp"
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    placeholder="••••••"
-                    maxLength={6}
+                    placeholder={'•'.repeat(otpLength)}
+                    maxLength={otpLength}
                     value={otp}
-                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                    onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, otpLength))}
                     className="mt-1.5 text-center text-lg font-extrabold tracking-[0.4em]"
                     required
                   />

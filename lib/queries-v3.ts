@@ -1,12 +1,17 @@
 import crypto from 'node:crypto';
 import { query, withTransaction } from '@/lib/db';
 import { ApiError } from '@/lib/queries';
-import { maskMobile, normalizeIndianMobile, sendOtpSms } from '@/lib/sms';
+import { getOtpConfig, maskMobile, normalizeIndianMobile, sendOtpSms } from '@/lib/sms';
+import { getMaygamConfig, type MaygamSmsStatus } from '@/lib/sms/maygams';
 import { STAFF_PERMISSIONS, type StaffRole } from '@/lib/rbac';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const OTP_TTL_MS = 5 * 60 * 1000;
-const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
+
+function generateNumericOtp(length: number): string {
+  const min = 10 ** (length - 1);
+  const max = 10 ** length;
+  return String(crypto.randomInt(min, max));
+}
 
 function getOtpSecret(): string {
   const configured = process.env.OTP_SECRET?.trim();
@@ -162,18 +167,28 @@ export async function requestMobileOtp(
     }
   }
 
-  // Ensure signing secret is configured before sending an SMS
+  // Ensure signing secret AND Maygam SMS Gateway configuration exist before sending
   getOtpSecret();
+  const maygamCfg = getMaygamConfig();
+  if (!maygamCfg.configured) {
+    throw new ApiError(503, maygamCfg.error || 'Maygam SMS Gateway is not configured.');
+  }
 
-  const otpCode = String(crypto.randomInt(100000, 1000000));
-  const delivery = await sendOtpSms(phone, otpCode, portal);
+  const otpCfg = getOtpConfig();
+  const otpCode = generateNumericOtp(otpCfg.length);
+  const idempotencyKey = `ssc-otp-${portal}-${crypto.randomUUID()}`;
+
+  const delivery = await sendOtpSms(phone, otpCode, portal, {
+    expirySeconds: otpCfg.expirySeconds,
+    idempotencyKey,
+  });
   if (!delivery.sent) {
-    throw new ApiError(503, delivery.error || 'SMS gateway is unavailable.');
+    throw new ApiError(delivery.httpStatus || 503, delivery.error || 'Maygam SMS Gateway is unavailable.');
   }
 
   const otpHash = hashOtp(otpCode, phone, portal);
-  const expiresAt = new Date(Date.now() + OTP_TTL_MS);
-  const resendAfter = new Date(Date.now() + OTP_RESEND_COOLDOWN_MS);
+  const expiresAt = new Date(Date.now() + otpCfg.expirySeconds * 1000);
+  const resendAfter = new Date(Date.now() + otpCfg.resendCooldownSeconds * 1000);
 
   await withTransaction(async (client) => {
     await client.query(
@@ -182,18 +197,59 @@ export async function requestMobileOtp(
       [phone, portal]
     );
     await client.query(
-      `INSERT INTO otp_verifications (phone, portal, otp_hash, expires_at, resend_after, ip_address)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [phone, portal, otpHash, expiresAt.toISOString(), resendAfter.toISOString(), ipAddress]
+      `INSERT INTO otp_verifications (
+         phone, portal, otp_hash, max_attempts, expires_at, resend_after, ip_address,
+         sms_provider, gateway_job_id, gateway_status, gateway_updated_at, segment_count
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, NOW(), $11)`,
+      [
+        phone,
+        portal,
+        otpHash,
+        otpCfg.maxAttempts,
+        expiresAt.toISOString(),
+        resendAfter.toISOString(),
+        ipAddress,
+        delivery.provider,
+        delivery.jobId,
+        delivery.status,
+        delivery.segmentCount,
+      ]
     );
   });
 
   return {
     ok: true,
     maskedMobile: maskMobile(phone),
-    expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
-    resendInSeconds: Math.floor(OTP_RESEND_COOLDOWN_MS / 1000),
+    otpLength: otpCfg.length,
+    expiresInSeconds: otpCfg.expirySeconds,
+    resendInSeconds: otpCfg.resendCooldownSeconds,
+    delivery: {
+      provider: delivery.provider,
+      messageId: delivery.jobId,
+      status: delivery.status,
+      delivered: delivery.delivered,
+      idempotent: delivery.idempotent,
+      segmentCount: delivery.segmentCount,
+    },
   };
+}
+
+export async function updateOtpGatewayStatus(
+  gatewayJobId: string,
+  status: MaygamSmsStatus,
+  reason?: string | null
+) {
+  const { rows } = await query(
+    `UPDATE otp_verifications
+     SET gateway_status = $1,
+         gateway_reason = COALESCE($2, gateway_reason),
+         gateway_updated_at = NOW()
+     WHERE gateway_job_id = $3
+     RETURNING id, gateway_job_id, gateway_status, gateway_reason, gateway_updated_at`,
+    [status, reason ? String(reason).slice(0, 120) : null, gatewayJobId]
+  );
+  return rows[0] || null;
 }
 
 export async function verifyMobileOtp(
@@ -201,10 +257,11 @@ export async function verifyMobileOtp(
   otpInput: string,
   portal: 'student' | 'parent'
 ) {
+  const otpCfg = getOtpConfig();
   const phone = normalizeIndianMobile(rawPhone);
   const otp = String(otpInput || '').replace(/\D/g, '');
-  if (!phone || otp.length !== 6) {
-    throw new ApiError(400, 'Enter a valid 10-digit mobile number and 6-digit OTP.');
+  if (!phone || otp.length < 4 || otp.length > 8) {
+    throw new ApiError(400, `Enter a valid 10-digit mobile number and ${otpCfg.length}-digit OTP.`);
   }
 
   const { rows } = await query(
