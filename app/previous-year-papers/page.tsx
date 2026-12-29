@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
-import { PageHero } from '@/components/site/page-hero';
 import { Reveal } from '@/components/site/reveal';
 import { PaperLibrary } from '@/components/site/paper-library';
 import { getPublishedQuestionPapers } from '@/lib/queries';
@@ -36,33 +35,14 @@ export default async function PapersPage() {
 
   return (
     <PublicShell>
-      <PageHero
-        eyebrow="Learning Resources"
-        title="Previous Year Question Papers"
-        subtitle="Practice with real exam patterns. Filter by class, subject, board, year, and paper type — then preview or download."
-        imageSrc="/images/ssc/banner-library.jpg"
-        imageAlt="Previous year question papers and academic library shelves"
-      >
-        <Link href="/test-series">
-          <Button size="lg" variant="gold">
-            Try Online Tests <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
-        <Link href="/study-material">
-          <Button size="lg" variant="outlineLight">
-            <BookOpen className="h-4 w-4" />
-            Study Material
-          </Button>
-        </Link>
-      </PageHero>
-
       {/* Benefits Section */}
       <section className="bg-muted/40 py-10 lg:py-14">
         <div className="container-wide">
           <Reveal>
             <SectionHeading
-              eyebrow="Why practice with PYQs"
-              title="Real practice for real results"
+              as="h1"
+              eyebrow="Learning resources"
+              title="Previous Year Question Papers"
               subtitle="Previous year papers are the most effective way to understand exam patterns and build confidence."
             />
           </Reveal>

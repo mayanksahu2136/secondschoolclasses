@@ -1,35 +1,48 @@
 import type { Metadata } from 'next';
-import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
+import { MotionLi } from '@/components/site/motion-elements';
 import Link from 'next/link';
-import { Phone, Mail, MapPin, Clock, ArrowRight, Sparkles, Users, CheckCircle2, Target, GraduationCap } from 'lucide-react';
+import {
+  Phone,
+  Mail,
+  MapPin,
+  Clock,
+  Instagram,
+  Facebook,
+  Users,
+  CheckCircle2,
+  Target,
+  GraduationCap,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { PublicShell, SectionHeading } from '@/components/site/public-shell';
-import { PageHero } from '@/components/site/page-hero';
+import { PublicShell } from '@/components/site/public-shell';
 import { Reveal } from '@/components/site/reveal';
 import { EnquiryForm } from '@/components/site/enquiry-form';
+import { WhatsAppIcon } from '@/components/site/floating-contact';
 import { getCourseBySlug, getWebsiteSettings } from '@/lib/queries';
+import { SSC_CONTACT, buildTelHref, buildWhatsAppHref } from '@/lib/site-contact';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Contact Us',
   description:
-    'Contact Second School Classes for admissions and counselling. Call, email or submit an enquiry - our team responds within one working day.',
+    'Contact Second School Classes in Preetam Nagar, Prayagraj for CBSE & ICSE tuition, computer courses, and admissions. Call or WhatsApp +91 78449 97666.',
   alternates: { canonical: '/contact' },
   openGraph: {
     type: 'website',
     siteName: 'Second School Classes',
-    title: 'Contact Us | Second School Classes',
-    description: 'Get in touch for admissions, counselling, and course information. We respond within 24 hours.',
+    title: 'Contact Us | Second School Classes, Prayagraj',
+    description:
+      'MIG 88, Preetam Nagar Colony, Prayagraj. Call or WhatsApp +91 78449 97666 for admissions and batch details.',
   },
 };
 
 const CONTACT_BENEFITS = [
-  { icon: CheckCircle2, text: 'Free academic counselling &amp; diagnostic interaction' },
-  { icon: Target, text: 'Small batch allocation matched to student pace' },
-  { icon: GraduationCap, text: 'Expert faculty guidance from day one' },
-  { icon: Users, text: 'Parent progress tracking &amp; regular updates' },
+  { icon: CheckCircle2, text: 'CBSE & ICSE tuition (Pre-Nursery/LKG to Class 12)' },
+  { icon: Target, text: 'Regular tests, doubt support & small focused batches' },
+  { icon: GraduationCap, text: 'Spoken English, typing & computer courses (NIELIT O Level, Python, Web)' },
+  { icon: Users, text: 'Online & offline options — confirm batch timings before visiting' },
 ];
 
 export default async function ContactPage({
@@ -43,47 +56,32 @@ export default async function ContactPage({
   const firstGrade = (course?.grades || '').split(',')[0]?.trim() || '';
   const defaultClass = /^Class (6|7|8|9|10|11|12)$/.test(firstGrade) ? firstGrade : '';
 
-  const phone = settings.contact_phone || '';
-  const email = settings.contact_email || '';
-  const address = settings.contact_address || '';
-  const hours = settings.contact_hours || '';
-  const mapQuery = encodeURIComponent(settings.contact_map_query || 'Your City, India');
+  const phone = settings.contact_phone || SSC_CONTACT.phone;
+  const email = settings.contact_email || SSC_CONTACT.email;
+  const address = settings.contact_address || SSC_CONTACT.address;
+  const hours = settings.contact_hours || SSC_CONTACT.hours;
+  const mapQuery = encodeURIComponent(settings.contact_map_query || SSC_CONTACT.mapQuery);
+  const telHref = buildTelHref(phone);
+  const whatsappHref = buildWhatsAppHref(phone, settings.social_whatsapp);
+  const instagram = settings.social_instagram || SSC_CONTACT.instagram;
+  const facebook = settings.social_facebook || SSC_CONTACT.facebook;
 
   return (
     <PublicShell initialSettings={settings}>
-      <PageHero
-        eyebrow="Contact Us"
-        title="Let's talk about your goals"
-        subtitle="Call, visit, or send an enquiry — our counselling team responds within one working day."
-        imageSrc="/images/ssc/banner-cta.jpg"
-        imageAlt="Second School Classes campus interior"
-      >
-        {phone && (
-          <Link href={`tel:${phone.replace(/\s/g, '')}`} className="inline-flex">
-            <Button size="lg" variant="gold">
-              <Phone className="h-4 w-4" />
-              Call Now
-            </Button>
-          </Link>
-        )}
-        <Link href={`mailto:${email}`} className="inline-flex">
-          <Button size="lg" variant="outlineLight">
-            <Mail className="h-4 w-4" />
-            Email Us
-          </Button>
-        </Link>
-      </PageHero>
-
       {/* Contact Info & Form */}
-      <section className="py-12 lg:py-16">
-        <div className="container-wide grid gap-10 lg:grid-cols-5">
+      <section className="py-10 lg:py-16">
+        <div className="container-wide">
+          <h1 className="mb-8 font-display text-3xl font-semibold tracking-tight text-foreground lg:text-4xl">
+            Contact Us
+          </h1>
+          <div className="grid gap-10 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <Reveal>
               <Card className="h-full">
                 <CardContent className="space-y-5 pt-6">
-                  {phone && (
-                    <a href={`tel:${phone.replace(/\s/g, '')}`} className="flex items-start gap-3 group">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                  <div className="space-y-3">
+                    <a href={telHref} className="flex items-start gap-3 group">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
                         <Phone className="h-5 w-5" />
                       </div>
                       <div>
@@ -91,40 +89,78 @@ export default async function ContactPage({
                         <p className="text-sm font-semibold group-hover:text-primary">{phone}</p>
                       </div>
                     </a>
-                  )}
-                  {email && (
-                    <a href={`mailto:${email}`} className="flex items-start gap-3 group">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary group-hover:bg-primary group-hover:text-white transition-colors">
-                        <Mail className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Email</p>
-                        <p className="text-sm font-semibold group-hover:text-primary break-all">{email}</p>
-                      </div>
-                    </a>
-                  )}
-                  {address && (
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
-                        <MapPin className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Address</p>
-                        <p className="text-sm font-semibold leading-relaxed">{address}</p>
-                      </div>
+                    <div className="flex flex-wrap gap-2 pl-14">
+                      <a href={telHref}>
+                        <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs font-bold">
+                          <Phone className="h-3.5 w-3.5" /> Call
+                        </Button>
+                      </a>
+                      <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
+                        <Button
+                          size="sm"
+                          className="h-8 gap-1.5 bg-[#25D366] text-xs font-bold text-white hover:bg-[#1fb858]"
+                        >
+                          <WhatsAppIcon className="h-3.5 w-3.5" /> WhatsApp
+                        </Button>
+                      </a>
                     </div>
-                  )}
-                  {hours && (
-                    <div className="flex items-start gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
-                        <Clock className="h-5 w-5" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Working Hours</p>
-                        <p className="text-sm font-semibold leading-relaxed">{hours}</p>
-                      </div>
+                  </div>
+
+                  <a href={`mailto:${email}`} className="flex items-start gap-3 group">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary transition-colors group-hover:bg-primary group-hover:text-white">
+                      <Mail className="h-5 w-5" />
                     </div>
-                  )}
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Email</p>
+                      <p className="break-all text-sm font-semibold group-hover:text-primary">{email}</p>
+                    </div>
+                  </a>
+
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
+                      <MapPin className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Address</p>
+                      <p className="text-sm font-semibold leading-relaxed">{address}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/8 text-primary">
+                      <Clock className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Working Hours</p>
+                      <p className="text-sm font-semibold leading-relaxed">{hours}</p>
+                    </div>
+                  </div>
+
+                  <div className="border-t pt-4">
+                    <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">Follow Us</p>
+                    <div className="mt-2.5 flex flex-wrap gap-2">
+                      <a
+                        href={instagram}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Second School Classes on Instagram"
+                        className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold text-foreground transition-colors hover:border-pink-400 hover:bg-pink-50 hover:text-pink-700"
+                      >
+                        <Instagram className="h-4 w-4 text-pink-600" />
+                        Instagram
+                      </a>
+                      <a
+                        href={facebook}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Second School Classes on Facebook"
+                        className="inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-bold text-foreground transition-colors hover:border-blue-400 hover:bg-blue-50 hover:text-blue-700"
+                      >
+                        <Facebook className="h-4 w-4 text-blue-600" />
+                        Facebook
+                      </a>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </Reveal>
@@ -154,7 +190,7 @@ export default async function ContactPage({
                     <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-success/10 text-success">
                       <benefit.icon className="h-3 w-3" />
                     </span>
-                    <span dangerouslySetInnerHTML={{ __html: benefit.text }} />
+                    <span>{benefit.text}</span>
                   </MotionLi>
                 ))}
               </div>
@@ -167,7 +203,7 @@ export default async function ContactPage({
                 <CardContent className="pt-6">
                   <h2 className="text-2xl font-extrabold">Admission Enquiry Form</h2>
                   <p className="mt-1 text-[14px] text-muted-foreground">
-                    Fields marked with * are required. We will use your details only to respond to this enquiry.
+                    Fields marked with * are required. Confirm current batch seats, demo classes, and updated fees directly with our team.
                   </p>
                   <div className="mt-6">
                     <EnquiryForm
@@ -178,6 +214,7 @@ export default async function ContactPage({
                 </CardContent>
               </Card>
             </Reveal>
+          </div>
           </div>
         </div>
       </section>

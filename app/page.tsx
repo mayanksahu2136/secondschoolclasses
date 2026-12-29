@@ -43,6 +43,8 @@ import { WhyChooseUs } from '@/components/site/why-choose-us';
 import { LearningProcess } from '@/components/site/learning-process';
 import { FacultyShowcase } from '@/components/site/faculty-showcase';
 import { FinalCta } from '@/components/site/final-cta';
+import { WhatsAppIcon } from '@/components/site/floating-contact';
+import { SSC_CONTACT, buildTelHref, buildWhatsAppHref } from '@/lib/site-contact';
 import {
   getWebsiteSettings,
   getPublishedCourses,
@@ -198,8 +200,7 @@ export default async function HomePage() {
             cta_secondary_label: settings.hero_secondary_cta || 'Enquire Now',
             cta_secondary_href: '/contact?enquiry=true',
             image_url:
-              settings.hero_image ||
-              'https://images.pexels.com/photos/8617941/pexels-photo-8617941.jpeg?auto=compress&cs=tinysrgb&w=1600',
+              settings.hero_image || '/images/ssc/hero-classroom.jpg',
             sort_order: 1,
             is_active: true,
             stats: [
@@ -211,10 +212,12 @@ export default async function HomePage() {
           },
         ];
 
-  const phone = settings.contact_phone || '+91 90000 00000';
-  const email = settings.contact_email || 'info@secondschoolclasses.com';
-  const address = settings.contact_address || 'Visit our campus for a free counselling session.';
-  const timings = settings.contact_timings || 'Mon–Sat · 8:00 AM – 8:00 PM';
+  const phone = settings.contact_phone || SSC_CONTACT.phone;
+  const email = settings.contact_email || SSC_CONTACT.email;
+  const address = settings.contact_address || SSC_CONTACT.address;
+  const timings = settings.contact_hours || settings.contact_timings || SSC_CONTACT.hours;
+  const telHref = buildTelHref(phone);
+  const whatsappHref = buildWhatsAppHref(phone, settings.social_whatsapp);
 
   return (
     <PublicShell initialSettings={settings}>
@@ -282,6 +285,7 @@ export default async function HomePage() {
           </Reveal>
           <Reveal delay={100}>
             <SectionHeading
+              as="h1"
               align="left"
               eyebrow="About us"
               title={settings.about_home_title || 'A second home where students truly master concepts'}
@@ -776,9 +780,26 @@ export default async function HomePage() {
               <div className="mt-6 space-y-4 text-sm">
                 <div className="flex items-start gap-3 rounded-2xl border bg-card p-4">
                   <Phone className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
-                  <div>
-                    <p className="font-bold text-foreground">Call / WhatsApp</p>
-                    <a href={`tel:${phone.replace(/\s/g, '')}`} className="text-muted-foreground hover:text-primary">{phone}</a>
+                  <div className="space-y-2">
+                    <div>
+                      <p className="font-bold text-foreground">Call / WhatsApp</p>
+                      <a href={telHref} className="text-muted-foreground hover:text-primary">{phone}</a>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <a href={telHref}>
+                        <Button size="sm" variant="outline" className="h-8 gap-1.5 text-xs font-bold">
+                          <Phone className="h-3.5 w-3.5" /> Call
+                        </Button>
+                      </a>
+                      <a href={whatsappHref} target="_blank" rel="noopener noreferrer">
+                        <Button
+                          size="sm"
+                          className="h-8 gap-1.5 bg-[#25D366] text-xs font-bold text-white hover:bg-[#1fb858]"
+                        >
+                          <WhatsAppIcon className="h-3.5 w-3.5" /> WhatsApp
+                        </Button>
+                      </a>
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-start gap-3 rounded-2xl border bg-card p-4">

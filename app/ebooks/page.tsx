@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
-import { PageHero } from '@/components/site/page-hero';
 import { Reveal } from '@/components/site/reveal';
 import { EbookLibrary } from '@/components/site/resource-libraries';
 import { getPublishedEbooks } from '@/lib/queries';
@@ -36,33 +35,14 @@ export default async function EbooksPage() {
 
   return (
     <PublicShell>
-      <PageHero
-        eyebrow="Learning Resources"
-        title="Digital Ebooks Library"
-        subtitle="Digital handbooks and guides for focused revision, curated directly by Second School Classes faculty."
-        imageSrc="/images/ssc/banner-library.jpg"
-        imageAlt="Digital handbooks and study library"
-      >
-        <Link href="/study-material">
-          <Button size="lg" variant="gold">
-            <BookOpen className="h-4 w-4" />
-            Study Material
-          </Button>
-        </Link>
-        <Link href="/test-series">
-          <Button size="lg" variant="outlineLight">
-            Practice Tests
-          </Button>
-        </Link>
-      </PageHero>
-
       {/* Benefits Section */}
       <section className="bg-muted/40 py-10 lg:py-14">
         <div className="container-wide">
           <Reveal>
             <SectionHeading
-              eyebrow="Why digital ebooks"
-              title="Smart revision tools"
+              as="h1"
+              eyebrow="Learning resources"
+              title="Digital Ebooks Library"
               subtitle="Designed for the final stretch of exam preparation when time is precious."
             />
           </Reveal>

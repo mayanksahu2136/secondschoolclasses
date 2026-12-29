@@ -20,17 +20,21 @@ const fraunces = Fraunces({
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
   title: {
-    default: 'Second School Classes — Premium Academic Coaching',
+    default: 'Second School Classes — Prayagraj | CBSE & ICSE Coaching',
     template: '%s | Second School Classes',
   },
   description:
-    'Structured classes, expert faculty, test series, previous year papers, study material and ebooks for Class 6-12. Your second school, your first step towards success.',
+    'Second School Classes in Preetam Nagar, Prayagraj: CBSE & ICSE school tuition (Pre-Nursery/LKG to Class 12), Spoken English, typing, and computer courses (NIELIT O Level, MS Office, HTML, CSS, JavaScript & Python).',
+  icons: {
+    icon: '/images/ssc/logo.jpg',
+    apple: '/images/ssc/logo.jpg',
+  },
   openGraph: {
     type: 'website',
     siteName: 'Second School Classes',
-    title: 'Second School Classes — Premium Academic Coaching',
+    title: 'Second School Classes — Prayagraj | CBSE & ICSE Coaching',
     description:
-      'Structured classes, expert faculty, test series and learning resources for Class 6-12.',
+      'School tuition (CBSE & ICSE, Pre-Nursery/LKG to Class 12), test series, study materials, and computer courses in Preetam Nagar, Prayagraj.',
   },
   twitter: { card: 'summary_large_image' },
 };

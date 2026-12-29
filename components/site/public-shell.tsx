@@ -2,6 +2,7 @@
 
 import { Navbar } from '@/components/site/navbar';
 import { Footer } from '@/components/site/footer';
+import { FloatingContact } from '@/components/site/floating-contact';
 import { useSiteSettings, useScrollReveal } from '@/lib/hooks';
 
 export function PublicShell({
@@ -22,6 +23,7 @@ export function PublicShell({
         {children}
       </main>
       <Footer settings={settings} />
+      <FloatingContact settings={settings} />
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { Clock, FileQuestion, BookOpen, GraduationCap, ArrowRight, Sparkles, Che
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
-import { PageHero } from '@/components/site/page-hero';
 import { Reveal } from '@/components/site/reveal';
 import { getPublishedTests } from '@/lib/queries';
 import Link from 'next/link';
@@ -39,30 +38,14 @@ export default async function TestSeriesPage() {
 
   return (
     <PublicShell>
-      <PageHero
-        eyebrow="Learning Resources"
-        title="Test Series"
-        subtitle="Attempt online practice tests with a live timer, automatic evaluation, and complete answer analysis validated on our servers."
-        imageSrc="/images/ssc/hero-exam-prep.jpg"
-        imageAlt="Focused student attempting a timed mock examination"
-      >
-        <Link href="#tests">
-          <Button size="lg" variant="gold">
-            View All Tests <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
-        <Link href="/contact?enquiry=true">
-          <Button size="lg" variant="outlineLight">Request Custom Test</Button>
-        </Link>
-      </PageHero>
-
       {/* Benefits Section */}
       <section className="bg-muted/40 py-12 lg:py-16">
         <div className="container-wide">
           <Reveal>
             <SectionHeading
-              eyebrow="Why our test series"
-              title="Designed for real exam readiness"
+              as="h1"
+              eyebrow="Online practice"
+              title="Test Series"
               subtitle="Every feature is built to simulate actual exam conditions and provide actionable feedback."
             />
           </Reveal>

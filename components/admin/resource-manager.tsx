@@ -27,7 +27,18 @@ export interface FieldDef {
   required?: boolean;
   defaultBool?: boolean;
   accept?: string;
+  helperText?: string;
+  previewAspect?: '16/9' | '7/2' | '4/3' | '1/1' | '3/4';
+  thumbnail?: boolean;
 }
+
+const PREVIEW_ASPECT_CLASS: Record<'16/9' | '7/2' | '4/3' | '1/1' | '3/4', string> = {
+  '16/9': 'aspect-[16/9]',
+  '7/2': 'aspect-[7/2]',
+  '4/3': 'aspect-[4/3]',
+  '1/1': 'aspect-square',
+  '3/4': 'aspect-[3/4]',
+};
 
 const FOLDER_BY_TABLE: Record<string, string> = {
   courses: 'courses',
@@ -49,6 +60,7 @@ const FOLDER_BY_TABLE: Record<string, string> = {
 export function ResourceManager({
   table,
   title,
+  description,
   fields,
   defaultOrder = 'created_at',
   describe,
@@ -56,6 +68,7 @@ export function ResourceManager({
 }: {
   table: string;
   title: string;
+  description?: React.ReactNode;
   fields: FieldDef[];
   defaultOrder?: string;
   describe?: (row: any) => string;
@@ -68,6 +81,7 @@ export function ResourceManager({
   const [isNew, setIsNew] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [brokenPreviews, setBrokenPreviews] = useState<Record<string, boolean>>({});
 
   const load = async () => {
     setLoading(true);
@@ -96,6 +110,7 @@ export function ResourceManager({
       const folder = FOLDER_BY_TABLE[table] || 'general';
       const result = await adminUploadFile(file, folder);
       setEditing((prev: any) => (prev ? { ...prev, [fieldKey]: result.url } : prev));
+      setBrokenPreviews((prev) => ({ ...prev, [fieldKey]: false }));
       toast.success('File uploaded');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Upload failed');
@@ -158,6 +173,7 @@ export function ResourceManager({
         <div>
           <h1 className="text-2xl font-extrabold">{title}</h1>
           <p className="text-sm text-muted-foreground">{rows.length} record(s)</p>
+          {description && <div className="mt-2">{description}</div>}
         </div>
         <div className="flex flex-wrap gap-2">
           <div className="relative flex-1 sm:flex-initial">
@@ -180,6 +196,7 @@ export function ResourceManager({
                 else blank[f.key] = '';
               }
               setEditing(blank);
+              setBrokenPreviews({});
               setIsNew(true);
             }}
           >
@@ -212,7 +229,23 @@ export function ResourceManager({
                     <TableRow key={row.id}>
                       {tableFields.map((f, colIdx) => (
                         <TableCell key={f.key} className="max-w-[260px]">
-                          {f.key === 'published' ? (
+                          {f.thumbnail && row[f.key] ? (
+                            <div
+                              className={`relative overflow-hidden rounded-md border bg-slate-950 ${
+                                f.previewAspect === '7/2' ? 'w-36' : 'w-24'
+                              } ${
+                                f.previewAspect ? PREVIEW_ASPECT_CLASS[f.previewAspect] : 'aspect-[16/9]'
+                              }`}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={String(row[f.key])}
+                                alt={String(row.title || f.label)}
+                                className="h-full w-full object-cover object-center"
+                                loading="lazy"
+                              />
+                            </div>
+                          ) : f.key === 'published' ? (
                             <Badge variant={row.published ? 'default' : 'secondary'}>
                               {row.published ? 'Published' : 'Draft'}
                             </Badge>
@@ -240,6 +273,7 @@ export function ResourceManager({
                             size="sm"
                             onClick={() => {
                               setEditing({ ...row });
+                              setBrokenPreviews({});
                               setIsNew(false);
                             }}
                             aria-label="Edit"
@@ -332,13 +366,19 @@ export function ResourceManager({
                     </>
                   ) : f.type === 'url' ? (
                     <>
-                      <Label htmlFor={`f-${f.key}`}>{f.label}</Label>
+                      <Label htmlFor={`f-${f.key}`}>
+                        {f.label}
+                        {f.required && <span className="text-destructive"> *</span>}
+                      </Label>
                       <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
                         <Input
                           id={`f-${f.key}`}
                           type="text"
                           value={editing[f.key] ?? ''}
-                          onChange={(e) => setEditing({ ...editing, [f.key]: e.target.value })}
+                          onChange={(e) => {
+                            setBrokenPreviews((prev) => ({ ...prev, [f.key]: false }));
+                            setEditing({ ...editing, [f.key]: e.target.value });
+                          }}
                           placeholder="Paste link or upload file →"
                           className="flex-1"
                         />
@@ -364,6 +404,37 @@ export function ResourceManager({
                           />
                         </label>
                       </div>
+                      {f.helperText && (
+                        <p className="mt-1.5 text-xs text-muted-foreground">{f.helperText}</p>
+                      )}
+                      {f.previewAspect && editing[f.key] && (
+                        <div className="mt-3">
+                          <div
+                            className={`relative w-full overflow-hidden rounded-lg border bg-slate-950 ${
+                              f.previewAspect === '7/2' ? 'max-w-full' : 'max-w-md'
+                            } ${PREVIEW_ASPECT_CLASS[f.previewAspect]}`}
+                          >
+                            {brokenPreviews[f.key] ? (
+                              <div className="flex h-full items-center justify-center px-4 text-center text-xs text-slate-300">
+                                Unable to preview this image URL. Upload a PNG/JPG/WebP or check the link.
+                              </div>
+                            ) : (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={String(editing[f.key])}
+                                alt={String(editing.title || f.label)}
+                                className="h-full w-full object-cover object-center"
+                                onError={() =>
+                                  setBrokenPreviews((prev) => ({ ...prev, [f.key]: true }))
+                                }
+                              />
+                            )}
+                          </div>
+                          <p className="mt-1 text-[11px] font-medium text-muted-foreground">
+                            Live {f.previewAspect} preview — matches how the slider displays on desktop &amp; mobile.
+                          </p>
+                        </div>
+                      )}
                     </>
                   ) : (
                     <>

@@ -6,7 +6,6 @@ import { ArrowRight, BookOpen, ClipboardCheck, HeartHandshake, Target, Users2, S
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
-import { PageHero } from '@/components/site/page-hero';
 import { ImageMaskReveal, ParallaxFrame } from '@/components/site/cinematic-motion';
 import { Reveal } from '@/components/site/reveal';
 import { FinalCta } from '@/components/site/final-cta';
@@ -79,17 +78,6 @@ export default async function AboutPage() {
 
   return (
     <PublicShell initialSettings={settings}>
-      <PageHero
-        eyebrow="About Us"
-        title={settings.about_page_title || 'The academy behind the results'}
-        subtitle={
-          settings.about_page_subtitle ||
-          'Second School Classes exists to give every school student a second place where they are truly taught — patiently, personally, and thoroughly.'
-        }
-        imageSrc="/images/ssc/hero-mentorship.jpg"
-        imageAlt="Mentors and students discussing academic concepts in a library"
-      />
-
       {/* Story & Image */}
       <section className="py-16 lg:py-24">
         <div className="container-wide grid items-center gap-12 lg:grid-cols-2">
@@ -126,7 +114,7 @@ export default async function AboutPage() {
           </Reveal>
           <Reveal delay={100} className="space-y-8">
             <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold">Who We Are</h2>
+              <h1 className="text-2xl sm:text-3xl font-extrabold">Who We Are</h1>
               <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
                 {settings.about_intro}
               </p>

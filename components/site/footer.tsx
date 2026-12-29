@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Phone, Mail, MapPin, Instagram, Facebook, Youtube } from 'lucide-react';
 import { Logo } from '@/components/site/logo';
+import { SSC_CONTACT, buildTelHref } from '@/lib/site-contact';
 
 const QUICK_LINKS = [
   { label: 'Home', href: '/' },
@@ -18,9 +19,11 @@ const RESOURCES = [
 ];
 
 export function Footer({ settings }: { settings: Record<string, string> }) {
-  const phone = settings.contact_phone || '+91 90000 00000';
-  const email = settings.contact_email || 'info@secondschoolclasses.com';
-  const address = settings.contact_address || '';
+  const phone = settings.contact_phone || SSC_CONTACT.phone;
+  const email = settings.contact_email || SSC_CONTACT.email;
+  const address = settings.contact_address || SSC_CONTACT.address;
+  const instagram = settings.social_instagram || SSC_CONTACT.instagram;
+  const facebook = settings.social_facebook || SSC_CONTACT.facebook;
 
   return (
     <footer className="bg-slate-950 text-white">
@@ -28,12 +31,10 @@ export function Footer({ settings }: { settings: Record<string, string> }) {
         <div className="col-span-2 lg:col-span-1">
           <Logo light />
           <p className="mt-3 max-w-xs text-sm leading-relaxed text-slate-300">
-            {settings.footer_about ||
-              'Structured academic coaching, expert faculty, online test series, and transparent parent progress tracking for Class 6–12.'}
+            {settings.footer_about || SSC_CONTACT.aboutSummary}
           </p>
         </div>
 
-        {/* Issue #7: Sentence/title case headings instead of long all-caps */}
         <nav aria-label="Quick links">
           <h3 className="text-xs font-bold text-slate-300">Quick Links</h3>
           <ul className="mt-3 space-y-2">
@@ -65,7 +66,7 @@ export function Footer({ settings }: { settings: Record<string, string> }) {
           <ul className="mt-3 space-y-2.5 text-sm text-white">
             <li className="flex items-start gap-2">
               <Phone className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-              <a href={`tel:${phone.replace(/\s/g, '')}`} className="hover:text-gold">{phone}</a>
+              <a href={buildTelHref(phone)} className="hover:text-gold">{phone}</a>
             </li>
             <li className="flex items-start gap-2">
               <Mail className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
@@ -74,7 +75,7 @@ export function Footer({ settings }: { settings: Record<string, string> }) {
             {address && (
               <li className="flex items-start gap-2">
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-                <span className="line-clamp-2 text-sm text-slate-300">{address}</span>
+                <span className="line-clamp-3 text-sm text-slate-300">{address}</span>
               </li>
             )}
           </ul>
@@ -83,7 +84,7 @@ export function Footer({ settings }: { settings: Record<string, string> }) {
 
       <div className="border-t border-white/10">
         <div className="container-wide flex flex-col items-center justify-between gap-3 py-4 text-xs text-slate-300 sm:flex-row">
-          <p>© {new Date().getFullYear()} Second School Classes. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Second School Classes, Prayagraj. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-4">
             <Link href="/privacy-policy" className="hover:text-white">
               Privacy Policy
@@ -91,13 +92,13 @@ export function Footer({ settings }: { settings: Record<string, string> }) {
             <Link href="/terms" className="hover:text-white">
               Terms &amp; Conditions
             </Link>
-            {settings.social_instagram && (
-              <a href={settings.social_instagram} aria-label="Instagram" target="_blank" rel="noopener noreferrer" className="hover:text-white">
+            {instagram && (
+              <a href={instagram} aria-label="Instagram" target="_blank" rel="noopener noreferrer" className="hover:text-white">
                 <Instagram className="h-4 w-4" />
               </a>
             )}
-            {settings.social_facebook && (
-              <a href={settings.social_facebook} aria-label="Facebook" target="_blank" rel="noopener noreferrer" className="hover:text-white">
+            {facebook && (
+              <a href={facebook} aria-label="Facebook" target="_blank" rel="noopener noreferrer" className="hover:text-white">
                 <Facebook className="h-4 w-4" />
               </a>
             )}

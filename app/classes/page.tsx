@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
-import { PageHero } from '@/components/site/page-hero';
 import { Reveal } from '@/components/site/reveal';
 import { CourseGrid } from '@/components/site/course-grid';
 import { getPublishedCourses } from '@/lib/queries';
@@ -31,34 +30,22 @@ const PROGRAMME_HIGHLIGHTS = [
   { icon: Award, title: 'Proven Results', desc: 'Consistent topper production across board exams year after year.' },
 ];
 
-export default async function ClassesPage() {
+export default async function ClassesPage({
+  searchParams,
+}: {
+  searchParams?: { board?: string; class?: string };
+}) {
   const courses = await getPublishedCourses();
 
   return (
     <PublicShell>
-      <PageHero
-        eyebrow="Our Programmes"
-        title="Find the right programme"
-        subtitle="Every programme is structured around concepts, practice, and measurable progress. Search and filter to find the right fit."
-        imageSrc="/images/ssc/banner-courses.jpg"
-        imageAlt="Modern academic coaching classroom"
-      >
-        <Link href="/contact?enquiry=true">
-          <Button size="lg" variant="gold">
-            Get Counselling <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
-        <Link href="#courses">
-          <Button size="lg" variant="outlineLight">Browse Courses</Button>
-        </Link>
-      </PageHero>
-
       {/* Programme Highlights */}
       <section className="bg-muted/40 py-12 lg:py-16">
         <div className="container-wide">
           <Reveal>
             <SectionHeading
-              eyebrow="Why our classes"
+              as="h1"
+              eyebrow="Our programmes"
               title="Built for student success"
               subtitle="Every feature of our programmes is designed around how students actually learn and excel."
             />
@@ -91,7 +78,11 @@ export default async function ClassesPage() {
       <section id="courses" className="py-12 lg:py-16">
         <div className="container-wide">
           <Reveal>
-            <CourseGrid courses={courses} />
+            <CourseGrid
+              courses={courses}
+              initialBoard={searchParams?.board}
+              initialClass={searchParams?.class}
+            />
           </Reveal>
         </div>
       </section>

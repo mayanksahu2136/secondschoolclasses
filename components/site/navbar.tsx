@@ -3,7 +3,14 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, UserCircle, ChevronDown, BookOpen, ClipboardCheck, Sparkles, Users } from 'lucide-react';
+import {
+  Menu,
+  X,
+  UserCircle,
+  ChevronDown,
+  BookOpen,
+  Sparkles,
+} from 'lucide-react';
 import { Logo } from '@/components/site/logo';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,32 +19,46 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  DropdownMenuPortal,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const MAIN_NAV = [
-  { label: 'Home', href: '/' },
-  { label: 'Courses', href: '/classes' },
-  { label: 'Test Series', href: '/test-series' },
+const STUDY_MATERIAL_LINKS = [
+  { label: 'Previous Year Papers', href: '/previous-year-papers', icon: BookOpen },
+  { label: 'Ebooks', href: '/ebooks', icon: Sparkles },
+];
+
+const BOARDS = [
+  { label: 'CBSE', value: 'cbse' },
+  { label: 'ICSE', value: 'icse' },
+] as const;
+
+const CLASSES = Array.from({ length: 12 }, (_, i) => i + 1);
+
+const SIMPLE_LINKS = [
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
 
-const RESOURCE_LINKS = [
-  { label: 'Previous Year Papers', href: '/previous-year-papers', icon: BookOpen },
-  { label: 'Study Material', href: '/study-material', icon: ClipboardCheck },
-  { label: 'Ebooks', href: '/ebooks', icon: Sparkles },
-  { label: 'Admission Application', href: '/register', icon: Users },
-];
-
 export function Navbar() {
   const [open, setOpen] = useState(false);
+  const [mobileCoursesOpen, setMobileCoursesOpen] = useState(false);
+  const [mobileBoardOpen, setMobileBoardOpen] = useState<string | null>(null);
+  const [mobileStudyOpen, setMobileStudyOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [studentAuthed, setStudentAuthed] = useState(false);
   const pathname = usePathname();
 
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    setOpen(false);
+    setMobileCoursesOpen(false);
+    setMobileBoardOpen(null);
+    setMobileStudyOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -59,7 +80,9 @@ export function Navbar() {
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname.startsWith(href);
 
-  const isResourceActive = RESOURCE_LINKS.some((r) => isActive(r.href));
+  const isCoursesActive = isActive('/classes');
+  const isStudyMaterialActive =
+    isActive('/study-material') || STUDY_MATERIAL_LINKS.some((r) => isActive(r.href));
 
   return (
     <header
@@ -68,56 +91,138 @@ export function Navbar() {
         scrolled ? 'border-border shadow-sm' : 'border-transparent'
       )}
     >
-      <nav className="container-wide flex h-16 items-center justify-between gap-4 lg:h-[72px]" aria-label="Main navigation">
+      <nav
+        className="container-wide flex h-16 items-center justify-between gap-3 lg:h-[72px] lg:gap-4"
+        aria-label="Main navigation"
+      >
         <Link href="/" aria-label="Second School Classes home" className="shrink-0">
           <Logo />
         </Link>
 
         {/* Desktop primary links */}
-        <div className="hidden items-center gap-1 lg:flex">
-          {MAIN_NAV.slice(0, 3).map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                'relative whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors',
-                isActive(item.href)
-                  ? 'bg-primary/8 text-primary'
-                  : 'text-foreground hover:bg-muted hover:text-primary'
-              )}
-            >
-              {item.label}
-              {isActive(item.href) && (
-                <motion.div
-                  layoutId="activeIndicator"
-                  className="absolute bottom-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded-full bg-primary"
-                  transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-                />
-              )}
-            </Link>
-          ))}
+        <div className="hidden items-center gap-0.5 lg:flex xl:gap-1">
+          <Link
+            href="/"
+            className={cn(
+              'relative whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors xl:px-3.5',
+              isActive('/')
+                ? 'bg-primary/8 text-primary'
+                : 'text-foreground hover:bg-muted hover:text-primary'
+            )}
+          >
+            Home
+            {isActive('/') && (
+              <motion.div
+                layoutId="activeIndicator"
+                className="absolute bottom-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded-full bg-primary"
+                transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+              />
+            )}
+          </Link>
 
+          {/* Courses Dropdown -> Boards (CBSE, ICSE) -> Class 1 to 12 */}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
                 className={cn(
-                  'inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors',
-                  isResourceActive
+                  'relative inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors xl:px-3.5',
+                  isCoursesActive
                     ? 'bg-primary/8 text-primary'
                     : 'text-foreground hover:bg-muted hover:text-primary'
                 )}
               >
-                Resources
+                Courses
                 <ChevronDown className="h-4 w-4" />
+                {isCoursesActive && (
+                  <motion.div
+                    layoutId="activeIndicator"
+                    className="absolute bottom-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded-full bg-primary"
+                    transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+                  />
+                )}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-60">
-              <div className="px-2 py-1.5 text-xs font-bold text-muted-foreground">
-                Learning Resources
-              </div>
-              <DropdownMenuSeparator />
-              {RESOURCE_LINKS.map((r) => (
+            <DropdownMenuContent align="start" className="w-44">
+              {BOARDS.map((board) => (
+                <DropdownMenuSub key={board.value}>
+                  <DropdownMenuSubTrigger className="text-sm font-semibold">
+                    {board.label}
+                  </DropdownMenuSubTrigger>
+                  <DropdownMenuPortal>
+                    <DropdownMenuSubContent sideOffset={6} className="w-56 p-1.5">
+                      <DropdownMenuItem asChild>
+                        <Link
+                          href={`/classes?board=${board.value}`}
+                          className="w-full text-sm font-semibold text-primary"
+                        >
+                          All {board.label} Courses
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <div className="grid grid-cols-2 gap-0.5">
+                        {CLASSES.map((cls) => (
+                          <DropdownMenuItem key={cls} asChild>
+                            <Link
+                              href={`/classes?board=${board.value}&class=${cls}`}
+                              className="w-full justify-start text-sm font-medium"
+                            >
+                              Class {cls}
+                            </Link>
+                          </DropdownMenuItem>
+                        ))}
+                      </div>
+                    </DropdownMenuSubContent>
+                  </DropdownMenuPortal>
+                </DropdownMenuSub>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <Link
+            href="/test-series"
+            className={cn(
+              'relative whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors xl:px-3.5',
+              isActive('/test-series')
+                ? 'bg-primary/8 text-primary'
+                : 'text-foreground hover:bg-muted hover:text-primary'
+            )}
+          >
+            Test Series
+            {isActive('/test-series') && (
+              <motion.div
+                layoutId="activeIndicator"
+                className="absolute bottom-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded-full bg-primary"
+                transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+              />
+            )}
+          </Link>
+
+          {/* Study Materials Dropdown -> Previous Year Papers, Ebooks */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  'relative inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors xl:px-3.5',
+                  isStudyMaterialActive
+                    ? 'bg-primary/8 text-primary'
+                    : 'text-foreground hover:bg-muted hover:text-primary'
+                )}
+              >
+                Study Materials
+                <ChevronDown className="h-4 w-4" />
+                {isStudyMaterialActive && (
+                  <motion.div
+                    layoutId="activeIndicator"
+                    className="absolute bottom-0 left-1/2 h-0.5 w-6 -translate-x-1/2 rounded-full bg-primary"
+                    transition={{ type: 'spring', stiffness: 500, damping: 32 }}
+                  />
+                )}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-56">
+              {STUDY_MATERIAL_LINKS.map((r) => (
                 <DropdownMenuItem key={r.href} asChild>
                   <Link href={r.href} className="flex w-full items-center gap-2 text-sm font-semibold">
                     <r.icon className="h-4 w-4 text-secondary" />
@@ -128,12 +233,12 @@ export function Navbar() {
             </DropdownMenuContent>
           </DropdownMenu>
 
-          {MAIN_NAV.slice(3).map((item) => (
+          {SIMPLE_LINKS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className={cn(
-                'relative whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors',
+                'relative whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition-colors xl:px-3.5',
                 isActive(item.href)
                   ? 'bg-primary/8 text-primary'
                   : 'text-foreground hover:bg-muted hover:text-primary'
@@ -187,10 +292,145 @@ export function Navbar() {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="overflow-hidden border-t bg-white lg:hidden"
+            className="max-h-[calc(100vh-4rem)] overflow-y-auto border-t bg-white lg:hidden"
           >
             <nav className="container-wide flex flex-col gap-1 py-4" aria-label="Mobile navigation">
-              {MAIN_NAV.map((item) => (
+              <Link
+                href="/"
+                onClick={() => setOpen(false)}
+                className={cn(
+                  'rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors',
+                  isActive('/') ? 'bg-primary/8 text-primary' : 'text-foreground hover:bg-muted'
+                )}
+              >
+                Home
+              </Link>
+
+              {/* Mobile Courses Accordion -> CBSE / ICSE -> Class 1-12 */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setMobileCoursesOpen((v) => !v)}
+                  aria-expanded={mobileCoursesOpen}
+                  className={cn(
+                    'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors',
+                    isCoursesActive ? 'bg-primary/8 text-primary' : 'text-foreground hover:bg-muted'
+                  )}
+                >
+                  <span>Courses</span>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 transition-transform',
+                      mobileCoursesOpen && 'rotate-180'
+                    )}
+                  />
+                </button>
+                {mobileCoursesOpen && (
+                  <div className="mt-1 space-y-1 rounded-lg bg-muted/40 p-2">
+                    {BOARDS.map((board) => {
+                      const boardExpanded = mobileBoardOpen === board.value;
+                      return (
+                        <div key={board.value} className="rounded-md bg-white/80">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMobileBoardOpen((prev) =>
+                                prev === board.value ? null : board.value
+                              )
+                            }
+                            aria-expanded={boardExpanded}
+                            className="flex w-full items-center justify-between rounded-md px-3 py-2 text-sm font-semibold text-foreground hover:bg-muted"
+                          >
+                            <span>{board.label}</span>
+                            <ChevronDown
+                              className={cn(
+                                'h-4 w-4 transition-transform',
+                                boardExpanded && 'rotate-180'
+                              )}
+                            />
+                          </button>
+                          {boardExpanded && (
+                            <div className="border-t px-2 pb-2 pt-1.5">
+                              <Link
+                                href={`/classes?board=${board.value}`}
+                                onClick={() => setOpen(false)}
+                                className="mb-1.5 block rounded-md px-2 py-1.5 text-xs font-bold text-primary hover:bg-muted"
+                              >
+                                All {board.label} Courses
+                              </Link>
+                              <div className="grid grid-cols-3 gap-1">
+                                {CLASSES.map((cls) => (
+                                  <Link
+                                    key={cls}
+                                    href={`/classes?board=${board.value}&class=${cls}`}
+                                    onClick={() => setOpen(false)}
+                                    className="rounded-md border bg-white px-2 py-1.5 text-center text-xs font-semibold text-foreground hover:border-primary/40 hover:text-primary"
+                                  >
+                                    Class {cls}
+                                  </Link>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              <Link
+                href="/test-series"
+                onClick={() => setOpen(false)}
+                className={cn(
+                  'rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors',
+                  isActive('/test-series')
+                    ? 'bg-primary/8 text-primary'
+                    : 'text-foreground hover:bg-muted'
+                )}
+              >
+                Test Series
+              </Link>
+
+              {/* Mobile Study Materials Accordion */}
+              <div>
+                <button
+                  type="button"
+                  onClick={() => setMobileStudyOpen((v) => !v)}
+                  aria-expanded={mobileStudyOpen}
+                  className={cn(
+                    'flex w-full items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold transition-colors',
+                    isStudyMaterialActive
+                      ? 'bg-primary/8 text-primary'
+                      : 'text-foreground hover:bg-muted'
+                  )}
+                >
+                  <span>Study Materials</span>
+                  <ChevronDown
+                    className={cn(
+                      'h-4 w-4 transition-transform',
+                      mobileStudyOpen && 'rotate-180'
+                    )}
+                  />
+                </button>
+                {mobileStudyOpen && (
+                  <div className="mt-1 space-y-1 rounded-lg bg-muted/40 p-2">
+                    {STUDY_MATERIAL_LINKS.map((r) => (
+                      <Link
+                        key={r.href}
+                        href={r.href}
+                        onClick={() => setOpen(false)}
+                        className="flex items-center gap-2 rounded-md px-3 py-2 text-sm font-semibold text-foreground hover:bg-white hover:text-primary"
+                      >
+                        <r.icon className="h-4 w-4 text-secondary" />
+                        {r.label}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {SIMPLE_LINKS.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -205,19 +445,7 @@ export function Navbar() {
                   {item.label}
                 </Link>
               ))}
-              <div className="mt-1 border-t pt-2">
-                {RESOURCE_LINKS.map((r) => (
-                  <Link
-                    key={r.href}
-                    href={r.href}
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-muted-foreground hover:bg-muted hover:text-primary"
-                  >
-                    <r.icon className="h-4 w-4 text-secondary" />
-                    {r.label}
-                  </Link>
-                ))}
-              </div>
+
               <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-3">
                 <Link href={studentAuthed ? '/student/dashboard' : '/login'} onClick={() => setOpen(false)}>
                   <Button variant="outline" className="w-full">

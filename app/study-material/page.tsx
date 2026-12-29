@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { MotionDiv, MotionLi } from '@/components/site/motion-elements';
 import { PublicShell, SectionHeading } from '@/components/site/public-shell';
-import { PageHero } from '@/components/site/page-hero';
 import { Reveal } from '@/components/site/reveal';
 import { MaterialLibrary } from '@/components/site/resource-libraries';
 import { getPublishedStudyMaterials } from '@/lib/queries';
@@ -36,33 +35,14 @@ export default async function StudyMaterialPage() {
 
   return (
     <PublicShell>
-      <PageHero
-        eyebrow="Learning Resources"
-        title="Free Study Material"
-        subtitle="Structured notes, worksheets, and practice sets organised by class, subject, and chapter."
-        imageSrc="/images/ssc/banner-library.jpg"
-        imageAlt="Study material notebooks and textbooks"
-      >
-        <Link href="/test-series">
-          <Button size="lg" variant="gold">
-            Practice Tests <ArrowRight className="h-4 w-4" />
-          </Button>
-        </Link>
-        <Link href="/ebooks">
-          <Button size="lg" variant="outlineLight">
-            <GraduationCap className="h-4 w-4" />
-            Digital Ebooks
-          </Button>
-        </Link>
-      </PageHero>
-
       {/* Benefits Section */}
       <section className="bg-muted/40 py-10 lg:py-14">
         <div className="container-wide">
           <Reveal>
             <SectionHeading
-              eyebrow="What you get"
-              title="Comprehensive study support"
+              as="h1"
+              eyebrow="Learning resources"
+              title="Free Study Material"
               subtitle="Every resource is crafted to complement classroom learning and build exam readiness."
             />
           </Reveal>

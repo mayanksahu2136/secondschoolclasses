@@ -16,7 +16,7 @@ const FIELDS: FieldDef[] = [
   { key: 'timetable', label: 'Timetable / Schedule', type: 'text', hideInTable: true },
   { key: 'faculty_info', label: 'Assigned Faculty', type: 'text', hideInTable: true },
   { key: 'fee', label: 'Fee (text)', type: 'text', hideInTable: true },
-  { key: 'image_url', label: 'Course Image', type: 'url', hideInTable: true, accept: 'image/png,image/jpeg,image/webp' },
+  { key: 'image_url', label: 'Course Image', type: 'url', hideInTable: true, accept: 'image/png,image/jpeg,image/webp', previewAspect: '16/9', helperText: 'Recommended: 16:9 image (PNG, JPG, or WebP up to 5 MB).' },
   { key: 'sort_order', label: 'Sort Order', type: 'number', hideInTable: true },
   { key: 'published', label: 'Published', type: 'boolean' },
 ];

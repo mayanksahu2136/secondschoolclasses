@@ -71,7 +71,7 @@ export default function ControlCenterDashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-primary">Superadmin Dashboard</h1>
-          <p className="text-sm text-muted-foreground">Live coaching operations backed directly by Neon PostgreSQL.</p>
+          <p className="text-sm text-muted-foreground">Live coaching operations backed directly by PostgreSQL.</p>
         </div>
         <Link
           href="/ssc-control-center/reports"
