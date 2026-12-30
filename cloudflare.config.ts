@@ -23,6 +23,7 @@ export default defineConfig({
       AWS_ENDPOINT_URL_S3: bindings.text("https://br-summer-lab-biilnn97.storage.c-5.ap-southeast-1.aws.neon.tech"),
       AWS_REGION: bindings.text("ap-southeast-1"),
       STORAGE_BUCKET: bindings.text("uploads"),
+      MAYGAM_REQUEST_TIMEOUT_MS: bindings.text("45000"),
       DATABASE_URL: bindings.secret(),
       DATABASE_SSL: bindings.secret(),
       AWS_ACCESS_KEY_ID: bindings.secret(),

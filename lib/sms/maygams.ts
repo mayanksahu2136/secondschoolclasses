@@ -144,9 +144,9 @@ function normalizeBaseUrl(raw: string): { ok: true; url: string } | { ok: false;
 }
 
 function resolveTimeoutMs(): number {
-  const raw = Number(process.env.MAYGAM_REQUEST_TIMEOUT_MS || 10_000);
-  if (!Number.isFinite(raw)) return 10_000;
-  return Math.min(30_000, Math.max(1_000, Math.trunc(raw)));
+  const raw = Number(process.env.MAYGAM_REQUEST_TIMEOUT_MS || 45_000);
+  if (!Number.isFinite(raw)) return 45_000;
+  return Math.min(60_000, Math.max(1_000, Math.trunc(raw)));
 }
 
 export function getMaygamConfig(): MaygamConfigResult {
