@@ -58,6 +58,27 @@ function generateSessionToken(): string {
   return crypto.randomBytes(32).toString('hex');
 }
 
+const DUMMY_SCRYPT =
+  'scrypt$00000000000000000000000000000000$' + '0'.repeat(128);
+
+export function hashAccountPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
+  return `scrypt$${salt}$${hash}`;
+}
+
+function verifyAccountPassword(password: string, stored: string): boolean {
+  const parts = (stored || '').split('$');
+  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
+  try {
+    const expected = Buffer.from(parts[2], 'hex');
+    const actual = crypto.scryptSync(password, parts[1], expected.length, { N: 16384, r: 8, p: 1 });
+    return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+  } catch {
+    return false;
+  }
+}
+
 function hashPassword(password: string): string {
   const salt = crypto.randomBytes(16).toString('hex');
   const hash = crypto.scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
@@ -261,18 +282,7 @@ export async function updateOtpGatewayStatus(
   return rows[0] || null;
 }
 
-export async function verifyMobileOtp(
-  rawPhone: string,
-  otpInput: string,
-  portal: 'student' | 'parent'
-) {
-  const otpCfg = getOtpConfig();
-  const phone = normalizeIndianMobile(rawPhone);
-  const otp = String(otpInput || '').replace(/\D/g, '');
-  if (!phone || otp.length < 4 || otp.length > 8) {
-    throw new ApiError(400, `Enter a valid 10-digit mobile number and ${otpCfg.length}-digit OTP.`);
-  }
-
+async function consumeValidOtp(phone: string, otp: string, portal: 'student' | 'parent') {
   const { rows } = await query(
     `SELECT * FROM otp_verifications
      WHERE phone = $1 AND portal = $2 AND used_at IS NULL
@@ -307,7 +317,6 @@ export async function verifyMobileOtp(
     throw new ApiError(401, 'Invalid OTP. Please double-check and try again.');
   }
 
-  // Mark OTP single-use atomically
   const consumed = await query(
     `UPDATE otp_verifications SET used_at = NOW() WHERE id = $1 AND used_at IS NULL RETURNING id`,
     [rec.id]
@@ -315,7 +324,13 @@ export async function verifyMobileOtp(
   if (!consumed.rows[0]) {
     throw new ApiError(401, 'This OTP has already been used. Please request a new OTP.');
   }
+}
 
+async function createPortalSession(
+  phone: string,
+  portal: 'student' | 'parent',
+  options?: { nextPasswordHash?: string }
+) {
   const token = generateSessionToken();
   const expires = new Date(Date.now() + 12 * 60 * 60 * 1000);
 
@@ -331,6 +346,14 @@ export async function verifyMobileOtp(
     const student = stuRes.rows[0];
     if (!student) throw new ApiError(404, 'Student record not found or inactive.');
 
+    if (options?.nextPasswordHash) {
+      await query(`UPDATE students SET password_hash = $1, updated_at = NOW() WHERE id = $2`, [
+        options.nextPasswordHash,
+        student.id,
+      ]);
+      await query(`DELETE FROM student_sessions WHERE student_id = $1`, [student.id]).catch(() => {});
+    }
+
     await query(`DELETE FROM student_sessions WHERE expires_at < NOW()`).catch(() => {});
     await query(
       `INSERT INTO student_sessions (student_id, token, expires_at) VALUES ($1, $2, $3)`,
@@ -344,7 +367,6 @@ export async function verifyMobileOtp(
     };
   }
 
-  // Parent portal: auto-ensure parent row and link all approved students sharing guardian_phone
   const parent = await withTransaction(async (client) => {
     const studentMatches = await client.query(
       `SELECT id, guardian_name FROM students
@@ -354,11 +376,16 @@ export async function verifyMobileOtp(
     );
     const fallbackName = studentMatches.rows[0]?.guardian_name?.trim() || 'Parent / Guardian';
     const pRes = await client.query(
-      `INSERT INTO parents (full_name, phone, status)
-       VALUES ($1, $2, 'active')
-       ON CONFLICT (phone) DO UPDATE SET updated_at = NOW()
-       RETURNING id, full_name, phone, email, status`,
-      [fallbackName, phone]
+      options?.nextPasswordHash
+        ? `INSERT INTO parents (full_name, phone, status, password_hash)
+           VALUES ($1, $2, 'active', $3)
+           ON CONFLICT (phone) DO UPDATE SET password_hash = EXCLUDED.password_hash, updated_at = NOW()
+           RETURNING id, full_name, phone, email, status`
+        : `INSERT INTO parents (full_name, phone, status)
+           VALUES ($1, $2, 'active')
+           ON CONFLICT (phone) DO UPDATE SET updated_at = NOW()
+           RETURNING id, full_name, phone, email, status`,
+      options?.nextPasswordHash ? [fallbackName, phone, options.nextPasswordHash] : [fallbackName, phone]
     );
     const p = pRes.rows[0];
     if (p.status !== 'active') {
@@ -371,6 +398,9 @@ export async function verifyMobileOtp(
          ON CONFLICT (parent_id, student_id) DO NOTHING`,
         [p.id, s.id]
       );
+    }
+    if (options?.nextPasswordHash) {
+      await client.query(`DELETE FROM parent_sessions WHERE parent_id = $1`, [p.id]).catch(() => {});
     }
     await client.query(`DELETE FROM parent_sessions WHERE expires_at < NOW()`).catch(() => {});
     await client.query(
@@ -386,6 +416,103 @@ export async function verifyMobileOtp(
     expires_at: expires.toISOString(),
     user: parent,
   };
+}
+
+export async function verifyMobileOtp(
+  rawPhone: string,
+  otpInput: string,
+  portal: 'student' | 'parent'
+) {
+  const otpCfg = getOtpConfig();
+  const phone = normalizeIndianMobile(rawPhone);
+  const otp = String(otpInput || '').replace(/\D/g, '');
+  if (!phone || otp.length < 4 || otp.length > 8) {
+    throw new ApiError(400, `Enter a valid 10-digit mobile number and ${otpCfg.length}-digit OTP.`);
+  }
+  await consumeValidOtp(phone, otp, portal);
+  return createPortalSession(phone, portal);
+}
+
+export async function resetPasswordWithOtp(
+  rawPhone: string,
+  otpInput: string,
+  newPassword: string,
+  portal: 'student' | 'parent'
+) {
+  const otpCfg = getOtpConfig();
+  const phone = normalizeIndianMobile(rawPhone);
+  const otp = String(otpInput || '').replace(/\D/g, '');
+  if (!phone || otp.length < 4 || otp.length > 8) {
+    throw new ApiError(400, `Enter a valid 10-digit mobile number and ${otpCfg.length}-digit OTP.`);
+  }
+  if (typeof newPassword !== 'string' || newPassword.length < 6) {
+    throw new ApiError(400, 'Password must be at least 6 characters.');
+  }
+  await consumeValidOtp(phone, otp, portal);
+  const nextPasswordHash = hashAccountPassword(newPassword);
+  return createPortalSession(phone, portal, { nextPasswordHash });
+}
+
+export async function loginWithMobilePassword(
+  rawPhone: string,
+  password: string,
+  portal: 'student' | 'parent'
+) {
+  const phone = normalizeIndianMobile(rawPhone);
+  if (!phone || typeof password !== 'string' || !password) {
+    throw new ApiError(400, 'Enter a valid 10-digit mobile number and password.');
+  }
+
+  if (portal === 'student') {
+    const { rows } = await query(
+      `SELECT id, password_hash, status, approval_status
+       FROM students
+       WHERE RIGHT(regexp_replace(phone, '\\D', '', 'g'), 10) = $1
+       ORDER BY (approval_status = 'approved' AND status = 'active') DESC
+       LIMIT 1`,
+      [phone]
+    );
+    const stu = rows[0];
+    const ok = verifyAccountPassword(password, stu?.password_hash || DUMMY_SCRYPT);
+    if (!stu || !ok) {
+      throw new ApiError(401, 'Invalid mobile number or password. Use OTP or Forgot Password.');
+    }
+    if (stu.approval_status !== 'approved' || stu.status !== 'active') {
+      throw new ApiError(403, 'Account is not active yet. Contact Second School Classes.');
+    }
+    return createPortalSession(phone, 'student');
+  }
+
+  const { rows } = await query(
+    `SELECT id, password_hash, status
+     FROM parents
+     WHERE RIGHT(regexp_replace(phone, '\\D', '', 'g'), 10) = $1
+     LIMIT 1`,
+    [phone]
+  );
+  const p = rows[0];
+  const ok = verifyAccountPassword(password, p?.password_hash || DUMMY_SCRYPT);
+  if (!p || !p.password_hash || !ok) {
+    throw new ApiError(401, 'Invalid mobile number or password. Use OTP or Forgot Password.');
+  }
+  if (p.status !== 'active') {
+    throw new ApiError(403, 'Account is inactive. Contact Second School Classes.');
+  }
+  return createPortalSession(phone, 'parent');
+}
+
+export async function adminResetParentPassword(parentId: string, newPassword: string) {
+  if (!UUID_RE.test(parentId)) throw new ApiError(400, 'Invalid parent id');
+  if (typeof newPassword !== 'string' || newPassword.length < 6) {
+    throw new ApiError(400, 'New password must be at least 6 characters.');
+  }
+  const nextHash = hashAccountPassword(newPassword);
+  const { rows } = await query(
+    `UPDATE parents SET password_hash = $1, updated_at = NOW() WHERE id = $2 RETURNING id`,
+    [nextHash, parentId]
+  );
+  if (!rows[0]) throw new ApiError(404, 'Parent not found');
+  await query(`DELETE FROM parent_sessions WHERE parent_id = $1`, [parentId]).catch(() => {});
 }
 
 export async function verifyParentSession(token: string) {

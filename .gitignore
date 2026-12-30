@@ -48,3 +48,8 @@ next-env.d.ts
 
 # Private / runtime uploaded files & documents
 /storage/uploads/
+/dist/
+.vinext/
+.cloudflare/
+
+.dev.vars

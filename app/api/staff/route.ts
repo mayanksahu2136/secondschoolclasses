@@ -2,9 +2,11 @@ import { NextRequest } from 'next/server';
 import { query, withTransaction } from '@/lib/db';
 import { verifyAdminSession, adminCreateStudent, writeAuditLog } from '@/lib/queries';
 import {
+  adminResetParentPassword,
   createStaffAccount,
   exportDatabaseSnapshotJson,
   getTeacherBatchIds,
+  hashAccountPassword,
   listStaffAccounts,
   updateStaffAccount,
 } from '@/lib/queries-v3';
@@ -141,7 +143,8 @@ export async function GET(req: NextRequest) {
     if (section === 'parents') {
       if (!hasPermission(session, 'parents')) return jsonResponse({ error: 'Forbidden' }, 403);
       const { rows } = await query(
-        `SELECT p.*,
+        `SELECT p.id, p.full_name, p.phone, p.email, p.status, p.created_at, p.updated_at,
+                (p.password_hash IS NOT NULL AND p.password_hash <> '') AS has_password,
                 COALESCE(json_agg(json_build_object('id', s.id, 'full_name', s.full_name, 'class_label', s.class_label, 'relationship', ps.relationship))
                   FILTER (WHERE s.id IS NOT NULL), '[]') AS children
          FROM parents p
@@ -598,12 +601,24 @@ export async function POST(req: NextRequest) {
       if (action === 'create-parent') {
         const phone = String(body.phone || '').replace(/\D/g, '').slice(-10);
         if (!/^[6-9]\d{9}$/.test(phone)) return jsonResponse({ error: 'Valid 10-digit Indian parent mobile required' }, 400);
+        const rawPw = typeof body.password === 'string' ? body.password.trim() : '';
+        if (rawPw && rawPw.length < 6) {
+          return jsonResponse({ error: 'Password must be at least 6 characters if provided' }, 400);
+        }
+        const pwHash = rawPw ? hashAccountPassword(rawPw) : null;
         const { rows } = await query(
-          `INSERT INTO parents (full_name, phone, email, status)
-           VALUES ($1, $2, $3, 'active')
-           ON CONFLICT (phone) DO UPDATE SET full_name = EXCLUDED.full_name, email = EXCLUDED.email
-           RETURNING *`,
-          [String(body.full_name || 'Parent / Guardian').trim().slice(0, 120), phone, String(body.email || '').trim().slice(0, 200)]
+          pwHash
+            ? `INSERT INTO parents (full_name, phone, email, status, password_hash)
+               VALUES ($1, $2, $3, 'active', $4)
+               ON CONFLICT (phone) DO UPDATE SET full_name = EXCLUDED.full_name, email = EXCLUDED.email, password_hash = EXCLUDED.password_hash, updated_at = NOW()
+               RETURNING id, full_name, phone, email, status, created_at, updated_at, (password_hash IS NOT NULL AND password_hash <> '') AS has_password`
+            : `INSERT INTO parents (full_name, phone, email, status)
+               VALUES ($1, $2, $3, 'active')
+               ON CONFLICT (phone) DO UPDATE SET full_name = EXCLUDED.full_name, email = EXCLUDED.email, updated_at = NOW()
+               RETURNING id, full_name, phone, email, status, created_at, updated_at, (password_hash IS NOT NULL AND password_hash <> '') AS has_password`,
+          pwHash
+            ? [String(body.full_name || 'Parent / Guardian').trim().slice(0, 120), phone, String(body.email || '').trim().slice(0, 200), pwHash]
+            : [String(body.full_name || 'Parent / Guardian').trim().slice(0, 120), phone, String(body.email || '').trim().slice(0, 200)]
         );
         return jsonResponse({ parent: rows[0] }, 201);
       }
@@ -895,6 +910,21 @@ export async function PATCH(req: NextRequest) {
         details: { amount_due: due, amount_paid: paid, status },
       }).catch(() => {});
       return jsonResponse({ fee: rows[0] });
+    }
+
+    if (action === 'reset-parent-password') {
+      if (!hasPermission(session, 'parents')) return jsonResponse({ error: 'Forbidden' }, 403);
+      if (!UUID_RE.test(String(id || ''))) return jsonResponse({ error: 'Invalid parent id' }, 400);
+      await adminResetParentPassword(String(id), String(body.newPassword || ''));
+      await writeAuditLog({
+        admin_id: session.admin_id,
+        admin_email: session.email,
+        action: 'update',
+        table_name: 'parents',
+        record_id: String(id),
+        details: { action: 'reset-parent-password' },
+      }).catch(() => {});
+      return jsonResponse({ ok: true });
     }
 
     return jsonResponse({ error: 'Unknown action' }, 400);

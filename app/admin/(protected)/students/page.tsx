@@ -560,7 +560,7 @@ export default function AdminStudentsPage() {
               />
             </div>
             <div className="sm:col-span-2">
-              <Label>Optional Legacy Password (leave blank for OTP-only)</Label>
+              <Label>Login Password (optional, min 6 chars)</Label>
               <Input
                 type="password"
                 value={newStudent.password}
