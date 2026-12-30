@@ -32,7 +32,8 @@ pnpm-debug.log*
 !.env.example
 
 # Platform & deployment artifacts
-.vercel
+.vinext/
+.cloudflare/
 
 # TypeScript build artifacts
 *.tsbuildinfo

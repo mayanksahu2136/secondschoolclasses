@@ -45,7 +45,7 @@ export function getParentTokenFromReq(req: NextRequest, bodyToken?: unknown): st
 }
 
 function isHttpsRequest(req?: NextRequest): boolean {
-  if (!req) return process.env.VERCEL === '1';
+  if (!req) return process.env.NODE_ENV === 'production';
   const forwardedProto = req.headers.get('x-forwarded-proto');
   return forwardedProto === 'https' || req.nextUrl.protocol === 'https:';
 }

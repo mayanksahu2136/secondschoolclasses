@@ -21,7 +21,7 @@ Verified directly against `backend/server/src/modules/sms-gateway/public-sms.rou
 
 ## Required Environment Variables
 
-Add to local `.env` (gitignored) and **Vercel Production Environment Variables**:
+Add to local `.env` (gitignored) and **Cloudflare Worker Secrets / Environment Variables** (`cloudflare.config.ts`):
 
 ```env
 MAYGAM_API_BASE_URL=https://YOUR_MAYGAM_GATEWAY_HOST
@@ -57,7 +57,7 @@ The script:
 
 1. Ensure the Maygams backend (`maygam-sms-gateway`) is running, `/api/v1/ready` returns `200`, and at least one Android SIM node is paired & online.
 2. Issue a dedicated SSC API key in Maygam Admin Console with scopes `sms:write` and `sms:read`.
-3. Add `MAYGAM_API_BASE_URL`, `MAYGAM_API_KEY`, and `OTP_SECRET` (plus optional `MAYGAM_WEBHOOK_SECRET`) to Vercel Production Environment Variables.
-4. Redeploy SSC on Vercel (do not overwrite unrelated env vars).
-5. (Optional) Register a webhook in Maygam pointing to `https://secondschoolclasses.vercel.app/api/otp/maygam-webhook` with events `sms.sent_to_modem`, `sms.delivered`, `sms.failed`, `sms.unknown`, `sms.expired` and the same `MAYGAM_WEBHOOK_SECRET`.
+3. Add `MAYGAM_API_BASE_URL`, `MAYGAM_API_KEY`, and optional `OTP_SECRET` / `MAYGAM_WEBHOOK_SECRET` as Cloudflare Worker secrets.
+4. Redeploy SSC on Cloudflare Workers (do not overwrite unrelated bindings or secrets).
+5. (Optional) Register a webhook in Maygam pointing to `https://secondschoolclasses.maygam.workers.dev/api/otp/maygam-webhook` with events `sms.sent_to_modem`, `sms.delivered`, `sms.failed`, `sms.unknown`, `sms.expired` and the same `MAYGAM_WEBHOOK_SECRET`.
 6. Run one real Student or Parent OTP login test on your own registered number and confirm the SMS arrives on the handset.

@@ -25,7 +25,7 @@ function getOtpSecret(): string {
       .update('ssc-otp-hmac-key-v1')
       .digest('hex');
   }
-  if (process.env.VERCEL === '1' || process.env.NODE_ENV === 'production') {
+  if (process.env.NODE_ENV === 'production') {
     throw new ApiError(503, 'Maygam SMS Gateway is not configured (missing MAYGAM_API_KEY).');
   }
   return configured || 'ssc-local-dev-otp-secret-do-not-use-in-prod';

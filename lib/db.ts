@@ -4,7 +4,7 @@ const globalForPg = globalThis as unknown as {
   __sscPgPool?: Pool;
 };
 
-function isWorkersRuntime(): boolean {
+export function isWorkersRuntime(): boolean {
   return (
     typeof (globalThis as { WebSocketPair?: unknown }).WebSocketPair !== 'undefined' ||
     (typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers')
@@ -45,10 +45,9 @@ export function getPool(): Pool {
     globalForPg.__sscPgPool = new Pool({
       connectionString: databaseUrl,
       ssl: resolveSsl(databaseUrl),
-      max: process.env.VERCEL ? 5 : 20,
+      max: 20,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 10_000,
-      allowExitOnIdle: Boolean(process.env.VERCEL),
     });
   }
   return globalForPg.__sscPgPool;

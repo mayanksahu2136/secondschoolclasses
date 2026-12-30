@@ -75,9 +75,9 @@ Individual database commands available in `package.json`:
 
 ### 4. Storage directory & Neon Object Storage for uploaded files
 
-Admin file uploads (`POST /api/admin-upload`) validate file MIME types and magic-byte signatures (PDF up to 20 MB locally / 4.5 MB via Vercel serverless payload; PNG, JPEG, WebP up to 5 MB).
+Admin file uploads (`POST /api/admin-upload`) validate file MIME types and magic-byte signatures (PDF up to 20 MB locally; PNG, JPEG, WebP up to 5 MB).
 
-- **Production (Vercel + Neon Object Storage):** Set `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `STORAGE_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY`. Uploads persist in Neon's S3-compatible bucket and are served via `/api/uploads/[folder]/[filename]` (streamed directly or redirected via short-lived presigned URLs for larger files).
+- **Production (Cloudflare Workers + Neon Object Storage):** Set `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `STORAGE_BUCKET`, `AWS_ACCESS_KEY_ID`, and `AWS_SECRET_ACCESS_KEY` in Cloudflare Worker bindings/secrets (declared in `cloudflare.config.ts`). Uploads persist in Neon's S3-compatible bucket and are served via `/api/uploads/[folder]/[filename]` (streamed directly up to 4 MB or redirected via short-lived presigned URLs for larger files).
 - **Local Development:** When S3 environment variables are unset, uploads automatically fall back to `storage/uploads/<folder>/` (ignored by Git).
 
 ---
@@ -109,6 +109,12 @@ npm run build
 
 # Start production server after building
 npm run start
+
+# Cloudflare Workers (vinext) workflow
+npm run dev:vinext
+npm run build:vinext
+npm run start:vinext
+npm run deploy:vinext
 ```
 
 ---

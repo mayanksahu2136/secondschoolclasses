@@ -8,9 +8,10 @@ import {
   S3Client,
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { isWorkersRuntime } from '@/lib/db';
 import { ApiError } from '@/lib/queries';
 
-const VERCEL_SAFE_STREAM_LIMIT = 4 * 1024 * 1024; // stay safely below Vercel's 4.5 MB response limit
+const SAFE_STREAM_LIMIT = 4 * 1024 * 1024; // redirect larger files via short-lived presigned URL to keep Worker memory low
 
 function getS3Config() {
   const endpoint = process.env.AWS_ENDPOINT_URL_S3?.trim() || '';
@@ -72,7 +73,7 @@ export async function saveUploadedObject(
     return 'neon-s3';
   }
 
-  if (process.env.VERCEL === '1') {
+  if (isWorkersRuntime()) {
     throw new ApiError(
       500,
       'Persistent object storage is not configured. Set AWS_ENDPOINT_URL_S3, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, and STORAGE_BUCKET.'
@@ -103,7 +104,7 @@ export async function readUploadedObject(
         })
       );
       const size = Number(head.ContentLength || 0);
-      if (size > VERCEL_SAFE_STREAM_LIMIT) {
+      if (size > SAFE_STREAM_LIMIT) {
         const signedUrl = await getSignedUrl(
           s3.client,
           new GetObjectCommand({ Bucket: s3.bucket, Key: objectKey }),
@@ -127,11 +128,11 @@ export async function readUploadedObject(
         };
       }
     } catch {
-      // Fall through to local fallback only in non-Vercel environments
+      // Fall through to local fallback only in non-Workers environments
     }
   }
 
-  if (process.env.VERCEL !== '1') {
+  if (!isWorkersRuntime()) {
     const parts = objectKey.split('/');
     const filePath = path.join(process.cwd(), 'storage', 'uploads', ...parts);
     try {
@@ -161,7 +162,7 @@ export async function deleteUploadedObject(objectKey: string): Promise<boolean> 
     }
   }
 
-  if (process.env.VERCEL !== '1') {
+  if (!isWorkersRuntime()) {
     const parts = objectKey.split('/');
     const filePath = path.join(process.cwd(), 'storage', 'uploads', ...parts);
     try {
